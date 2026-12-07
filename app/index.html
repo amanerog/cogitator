@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Cogitator">
+  <meta name="theme-color" content="#0d0f12">
+  <title>Cogitator · Listas 40K</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app"></div>
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true">
+      <div class="sheet-head">
+        <h3 id="sheet-title"></h3>
+        <button class="icon-btn" data-close aria-label="Cerrar">✕</button>
+      </div>
+      <div id="sheet-body" class="sheet-body rich"></div>
+    </div>
+  </div>
+  <input type="file" id="file" accept=".json,application/json,text/plain" hidden>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

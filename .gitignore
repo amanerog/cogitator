@@ -1,0 +1,3 @@
+# Las listas exportadas son personales: no se suben.
+*.json
+.DS_Store
