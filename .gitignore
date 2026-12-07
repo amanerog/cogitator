@@ -1,3 +1,4 @@
 # Las listas exportadas son personales: no se suben.
 *.json
+!app/i18n/*.json
 .DS_Store

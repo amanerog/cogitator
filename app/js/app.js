@@ -1,4 +1,85 @@
-import { parseRoster, roleOf, ROLE_ORDER, ruleFor, splitKeywords } from './parser.js';
+import { parseRoster, ROLE_ORDER, ruleFor, splitKeywords } from './parser.js';
+import { makeTranslator } from './translate.js';
+
+// ---------- Idioma ----------
+const LKEY = 'cogitator.lang';
+let lang = localStorage.getItem(LKEY) || 'es';
+const dicts = {};
+async function loadDict(l) {
+  if (l === 'en' || dicts[l]) return;
+  try { dicts[l] = await fetch(`i18n/${l}.json`).then(r => r.json()); } catch { dicts[l] = { names: {}, texts: {} }; }
+}
+
+const UI = {
+  es: {
+    myLists: 'Mis listas', import: '＋ Importar lista', importBtn: 'Importar lista', units: 'unidades', del: 'Borrar', sure: '¿Seguro?',
+    emptyTitle: 'Aún no hay listas',
+    emptyHelp: 'En <b>New Recruit</b> abre tu lista → <b>Export</b> → <b>JSON</b> y guárdala en Archivos.<br>Después pulsa <b>Importar lista</b> y selecciónala.',
+    foot: 'Los datos se guardan solo en este dispositivo.',
+    tabArmy: 'Ejército', tabRules: 'Reglas', tabGame: 'Partida', back: '‹ Unidades', armySummary: 'Resumen del ejército',
+    models: 'miniaturas', leadsShort: 'lidera a', wlTag: 'SG',
+    'role.characters': 'Personajes', 'role.battleline': 'Línea de batalla', 'role.transports': 'Transportes asignados',
+    'role.other': 'Otras unidades', 'role.fortifications': 'Fortificaciones',
+    size: 'Tamaño', disposition: 'Disposición', unitsTitle: 'Unidades', warlord: 'Señor de la guerra',
+    detachment: 'Destacamento', dp: 'PD', noRules: 'Sin reglas incluidas en el export.',
+    enhancements: 'Mejoras', enhancement: 'Mejora', leaders: 'Líderes asignados', imported: 'Importada',
+    base: 'Peana', ranged: '⌖ Armas a distancia', melee: '⚔ Armas cuerpo a cuerpo',
+    wHead: ['Alc.', 'A', 'HP', 'HA', 'F', 'FP', 'D'], sHead: ['M', 'R', 'SV', 'H', 'L', 'CO', 'INV'],
+    wounds: 'Heridas', damaged: 'DAÑADO', destroyed: 'DESTRUIDA', alive: 'Miniaturas vivas',
+    tapHint: '· toca una miniatura para quitarle una herida', reset: 'Restablecer', minus: 'Quitar herida', plus: 'Curar herida',
+    leads: '↳ Lidera a', ledBy: '⚑ Liderada por', abilities: 'Habilidades', coreFaction: 'Básicas y facción', orders: 'Órdenes',
+    wargear: 'Habilidades de equipo', transport: 'Transporte', composition: 'Composición', keywords: 'Palabras clave', faction: 'Facción',
+    search: 'Buscar regla…', listRules: 'Reglas de la lista', round: 'Ronda', cp: 'Puntos de mando', vpMe: 'PV propios', vpOpp: 'PV rival',
+    armyState: (a, b) => `Estado del ejército · ${a}/${b} unidades en juego`, minShort: 'min.', wShort: 'H',
+    newGame: 'Nueva partida', confirmNew: 'Pulsa otra vez para reiniciar', gameReset: 'Partida reiniciada',
+    deleted: 'Lista borrada', importedToast: 'Lista importada', noDesc: 'Sin descripción.', close: 'Cerrar',
+    missing: n => `${n} elementos sin traducir (se muestran en inglés)`,
+    missingHelp: 'Pásale esta lista a Claude para ampliar el diccionario:',
+    badJson: 'El archivo no es un JSON válido. En New Recruit exporta la lista como JSON.',
+    noSpace: 'No queda espacio para guardar más listas. Borra alguna.', readErr: 'No se pudo leer la lista: ',
+  },
+  en: {
+    myLists: 'My lists', import: '＋ Import list', importBtn: 'Import list', units: 'units', del: 'Delete', sure: 'Sure?',
+    emptyTitle: 'No lists yet',
+    emptyHelp: 'In <b>New Recruit</b> open your list → <b>Export</b> → <b>JSON</b> and save it to Files.<br>Then tap <b>Import list</b> and pick it.',
+    foot: 'Data is stored only on this device.',
+    tabArmy: 'Army', tabRules: 'Rules', tabGame: 'Game', back: '‹ Units', armySummary: 'Army overview',
+    models: 'models', leadsShort: 'leads', wlTag: 'WL',
+    'role.characters': 'Characters', 'role.battleline': 'Battleline', 'role.transports': 'Dedicated transports',
+    'role.other': 'Other units', 'role.fortifications': 'Fortifications',
+    size: 'Battle size', disposition: 'Force disposition', unitsTitle: 'Units', warlord: 'Warlord',
+    detachment: 'Detachment', dp: 'DP', noRules: 'No rules included in the export.',
+    enhancements: 'Enhancements', enhancement: 'Enhancement', leaders: 'Attached leaders', imported: 'Imported',
+    base: 'Base', ranged: '⌖ Ranged weapons', melee: '⚔ Melee weapons',
+    wHead: ['Range', 'A', 'BS', 'WS', 'S', 'AP', 'D'], sHead: ['M', 'T', 'SV', 'W', 'LD', 'OC', 'INV'],
+    wounds: 'Wounds', damaged: 'DAMAGED', destroyed: 'DESTROYED', alive: 'Models alive',
+    tapHint: '· tap a model to remove a wound', reset: 'Reset', minus: 'Remove wound', plus: 'Heal wound',
+    leads: '↳ Leads', ledBy: '⚑ Led by', abilities: 'Abilities', coreFaction: 'Core & faction', orders: 'Orders',
+    wargear: 'Wargear abilities', transport: 'Transport', composition: 'Composition', keywords: 'Keywords', faction: 'Faction',
+    search: 'Search rules…', listRules: 'List rules', round: 'Round', cp: 'Command points', vpMe: 'My VP', vpOpp: 'Opponent VP',
+    armyState: (a, b) => `Army status · ${a}/${b} units in play`, minShort: 'mdl.', wShort: 'W',
+    newGame: 'New game', confirmNew: 'Tap again to reset', gameReset: 'Game reset',
+    deleted: 'List deleted', importedToast: 'List imported', noDesc: 'No description.', close: 'Close',
+    missing: n => `${n} untranslated items`, missingHelp: '',
+    badJson: 'The file is not valid JSON. Export the list from New Recruit as JSON.',
+    noSpace: 'No space left to store more lists. Delete one.', readErr: 'Could not read the list: ',
+  },
+};
+const t = (k, ...a) => { const v = UI[lang][k] ?? UI.es[k] ?? k; return typeof v === 'function' ? v(...a) : v; };
+
+async function setLang(l) {
+  if (l === lang) return;
+  await loadDict(l);
+  lang = l;
+  localStorage.setItem(LKEY, l);
+  document.documentElement.lang = l;
+  render();
+}
+const langSwitch = () => `
+  <div class="lang" role="group" aria-label="Idioma / Language">
+    <button class="${lang === 'es' ? 'on' : ''}" data-lang="es">ES</button>
+    <button class="${lang === 'en' ? 'on' : ''}" data-lang="en">EN</button>
+  </div>`;
 
 // ---------- Utilidades ----------
 const $ = sel => document.querySelector(sel);
@@ -15,7 +96,7 @@ function inline(s) {
 function md(text) {
   const lines = String(text || '').replace(/\r/g, '').split('\n');
   let html = '';
-  const stack = []; // niveles de indentación de listas abiertas
+  const stack = [];
   const closeTo = lvl => { while (stack.length && stack[stack.length - 1] > lvl) { html += '</li></ul>'; stack.pop(); } };
   for (const raw of lines) {
     const m = raw.match(/^(\s*)[-•]\s+(.*)$/);
@@ -36,10 +117,10 @@ function md(text) {
 }
 
 function toast(msg, ms = 3200) {
-  let t = $('.toast');
-  if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.append(t); }
-  t.textContent = msg; t.classList.add('show');
-  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms);
+  let el = $('.toast');
+  if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.append(el); }
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), ms);
 }
 
 // ---------- Almacenamiento ----------
@@ -53,31 +134,34 @@ function loadIndex() {
 function saveIndex(list) { localStorage.setItem(KEY, JSON.stringify(list)); }
 
 function getRoster(id) {
-  if (cache.has(id)) return cache.get(id);
+  const ck = id + '|' + lang;
+  if (cache.has(ck)) return cache.get(ck);
   const entry = loadIndex().find(e => e.id === id);
   if (!entry) return null;
-  const r = parseRoster(JSON.parse(entry.raw));
+  let r = parseRoster(JSON.parse(entry.raw));
+  if (lang !== 'en' && dicts[lang]) r = makeTranslator(dicts[lang]).roster(r);
   r.id = id;
   r.importedAt = entry.importedAt;
-  cache.set(id, r);
+  cache.set(ck, r);
   return r;
 }
+const dropCache = id => { for (const k of [...cache.keys()]) if (k.startsWith(id + '|')) cache.delete(k); };
 
 function importText(text) {
   let json;
-  try { json = JSON.parse(text); } catch { throw new Error('El archivo no es un JSON válido. En New Recruit exporta la lista como JSON.'); }
+  try { json = JSON.parse(text); } catch { throw new Error(t('badJson')); }
   const r = parseRoster(json);
   const list = loadIndex().filter(e => e.id !== r.id);
   list.unshift({ id: r.id, raw: text, importedAt: Date.now() });
-  try { saveIndex(list); } catch { throw new Error('No queda espacio para guardar más listas. Borra alguna.'); }
-  cache.delete(r.id);
+  try { saveIndex(list); } catch { throw new Error(t('noSpace')); }
+  dropCache(r.id);
   return r.id;
 }
 
 function deleteRoster(id) {
   saveIndex(loadIndex().filter(e => e.id !== id));
   localStorage.removeItem(GKEY + id);
-  cache.delete(id);
+  dropCache(id);
 }
 
 // ---------- Estado de partida ----------
@@ -129,7 +213,7 @@ function render() {
   lastKey = key;
 }
 function safeRoster(id) {
-  try { return getRoster(id); } catch (e) { toast('No se pudo leer la lista: ' + e.message); return null; }
+  try { return getRoster(id); } catch (e) { toast(t('readErr') + e.message); return null; }
 }
 
 // ---------- Vistas ----------
@@ -143,10 +227,10 @@ function homeView() {
         <div class="rc-main">
           <div class="rc-faction">${esc(r.factions.join(' · ').replace(/^Imperium - |^Chaos - |^Xenos - /, ''))}</div>
           <div class="rc-name">${esc(r.name)}</div>
-          <div class="rc-meta">${esc(det)}${det ? ' · ' : ''}${r.units.length} unidades</div>
+          <div class="rc-meta">${esc(det)}${det ? ' · ' : ''}${r.units.length} ${t('units')}</div>
         </div>
         <div class="rc-pts">${r.points}<small>${r.limit ? '/' + r.limit : ''} pts</small></div>
-        <button class="rc-del" data-del="${attr(e.id)}" aria-label="Borrar lista">Borrar</button>
+        <button class="rc-del" data-del="${attr(e.id)}">${t('del')}</button>
       </div>`;
   }).join('');
   return `
@@ -154,18 +238,21 @@ function homeView() {
       <header class="home-head">
         <div>
           <div class="brand">COGITATOR</div>
-          <h1>Mis listas</h1>
+          <h1>${t('myLists')}</h1>
         </div>
-        <button class="btn primary" data-act="import">＋ Importar lista</button>
+        <div class="home-actions">
+          ${langSwitch()}
+          <button class="btn primary" data-act="import">${t('import')}</button>
+        </div>
       </header>
       ${list.length ? `<div class="roster-grid">${cards}</div>` : `
         <div class="empty">
           <div class="empty-icon">⚜</div>
-          <h2>Aún no hay listas</h2>
-          <p>En <b>New Recruit</b> abre tu lista → <b>Export</b> → <b>JSON</b> y guárdala en Archivos.<br>Después pulsa <b>Importar lista</b> y selecciónala.</p>
-          <button class="btn primary" data-act="import">Importar lista</button>
+          <h2>${t('emptyTitle')}</h2>
+          <p>${t('emptyHelp')}</p>
+          <button class="btn primary" data-act="import">${t('importBtn')}</button>
         </div>`}
-      <footer class="home-foot">Los datos se guardan solo en este dispositivo.</footer>
+      <footer class="home-foot">${t('foot')}</footer>
     </div>`;
 }
 
@@ -185,22 +272,23 @@ function rosterView(R, rt) {
     <div class="layout ${showMain ? 'show-main' : ''}">
       <aside class="side">
         <div class="side-top">
-          <button class="icon-btn" data-nav="#/" aria-label="Mis listas">‹</button>
+          <button class="icon-btn" data-nav="#/" aria-label="${attr(t('myLists'))}">‹</button>
           <div class="side-title">
             <div class="st-name">${esc(R.name)}</div>
-            <div class="st-meta">${R.points}${R.limit ? ' / ' + R.limit : ''} pts · ${R.units.length} unidades</div>
+            <div class="st-meta">${R.points}${R.limit ? ' / ' + R.limit : ''} pts · ${R.units.length} ${t('units')}</div>
           </div>
+          ${langSwitch()}
         </div>
         <nav class="tabs">
-          <button class="${tab === 'units' ? 'on' : ''}" data-nav="#/r/${attr(R.id)}/army">Ejército</button>
-          <button class="${tab === 'rules' ? 'on' : ''}" data-nav="#/r/${attr(R.id)}/rules">Reglas</button>
-          <button class="${tab === 'game' ? 'on' : ''}" data-nav="#/r/${attr(R.id)}/game">Partida</button>
+          <button class="${tab === 'units' ? 'on' : ''}" data-nav="#/r/${attr(R.id)}/army">${t('tabArmy')}</button>
+          <button class="${tab === 'rules' ? 'on' : ''}" data-nav="#/r/${attr(R.id)}/rules">${t('tabRules')}</button>
+          <button class="${tab === 'game' ? 'on' : ''}" data-nav="#/r/${attr(R.id)}/game">${t('tabGame')}</button>
         </nav>
         <div class="side-scroll">${unitList(R, rt, g)}</div>
       </aside>
       <main class="main">
         <div class="main-top">
-          <button class="icon-btn back" data-nav="#/r/${attr(R.id)}" aria-label="Volver">‹ Unidades</button>
+          <button class="icon-btn back" data-nav="#/r/${attr(R.id)}">${t('back')}</button>
         </div>
         ${mainHtml}
       </main>
@@ -210,31 +298,29 @@ function rosterView(R, rt) {
 function unitList(R, rt, g) {
   const byId = Object.fromEntries(R.units.map(u => [u.id, u]));
   const groups = {};
-  for (const u of R.units) (groups[roleOf(u)] ||= []).push(u);
+  for (const u of R.units) (groups[u.role] ||= []).push(u);
   const army = `
     <div class="ul-item army ${rt.sub === 'army' || rt.sub === '' ? 'sel-wide' : ''}" data-nav="#/r/${attr(R.id)}/army">
-      <div class="ul-name">Resumen del ejército</div>
+      <div class="ul-name">${t('armySummary')}</div>
       <div class="ul-meta">${esc(R.detachments.map(d => d.name).join(' · ') || R.factions.join(', '))}</div>
     </div>`;
   return army + ROLE_ORDER.filter(k => groups[k]).map(k => `
-    <div class="ul-group">${esc(k)} <span>${groups[k].length}</span></div>
+    <div class="ul-group">${esc(t('role.' + k))} <span>${groups[k].length}</span></div>
     ${groups[k].map(u => {
       const h = health(g, u);
-      const dead = h.cur === 0;
-      const hurt = h.cur < h.max;
       const leads = u.leads.map(id => byId[id]?.label).filter(Boolean);
       return `
-      <div class="ul-item ${rt.uid === u.id ? 'sel' : ''} ${dead ? 'dead' : ''}" data-nav="#/r/${attr(R.id)}/u/${attr(u.id)}">
+      <div class="ul-item ${rt.uid === u.id ? 'sel' : ''} ${h.cur === 0 ? 'dead' : ''}" data-nav="#/r/${attr(R.id)}/u/${attr(u.id)}">
         <div class="ul-row">
-          <div class="ul-name">${esc(u.label)}${u.warlord ? ' <span class="tag gold">SG</span>' : ''}</div>
+          <div class="ul-name">${esc(u.label)}${u.warlord ? ` <span class="tag gold">${t('wlTag')}</span>` : ''}</div>
           <div class="ul-pts">${u.pts}</div>
         </div>
         <div class="ul-meta">
-          ${u.modelCount > 1 ? `${u.modelCount} miniaturas` : ''}
+          ${u.modelCount > 1 ? `${u.modelCount} ${t('models')}` : ''}
           ${u.enhancements.length ? `<span class="tag">${esc(u.enhancements.map(e => e.name).join(', '))}</span>` : ''}
-          ${leads.length ? `<span class="lead">↳ lidera a ${esc(leads.join(', '))}</span>` : ''}
+          ${leads.length ? `<span class="lead">↳ ${t('leadsShort')} ${esc(leads.join(', '))}</span>` : ''}
         </div>
-        ${hurt ? `<div class="hbar"><i style="width:${(100 * h.cur / h.max).toFixed(1)}%"></i></div>` : ''}
+        ${h.cur < h.max ? `<div class="hbar"><i style="width:${(100 * h.cur / h.max).toFixed(1)}%"></i></div>` : ''}
       </div>`;
     }).join('')}`).join('');
 }
@@ -246,6 +332,7 @@ function armyView(R) {
   const leaders = R.units.filter(u => u.leads.length);
   const models = R.units.reduce((a, u) => a + u.modelCount, 0);
   const pct = R.limit ? Math.min(100, 100 * R.points / R.limit) : 100;
+  const miss = R.missing ? R.missing.names.length + R.missing.texts.length : 0;
   return `
     <div class="page">
       <header class="army-head">
@@ -254,24 +341,24 @@ function armyView(R) {
         <div class="pts-line"><b>${R.points}</b>${R.limit ? ` / ${R.limit}` : ''} pts</div>
         ${R.limit ? `<div class="pbar"><i style="width:${pct}%"></i></div>` : ''}
         <div class="facts">
-          ${R.battleSize ? `<div><span>Tamaño</span>${esc(R.battleSize)}</div>` : ''}
-          ${R.disposition ? `<div><span>Disposición</span>${esc(R.disposition)}</div>` : ''}
-          <div><span>Unidades</span>${R.units.length} · ${models} miniaturas</div>
-          ${warlord ? `<div><span>Señor de la guerra</span><a data-nav="#/r/${attr(R.id)}/u/${attr(warlord.id)}">${esc(warlord.label)}</a></div>` : ''}
+          ${R.battleSize ? `<div><span>${t('size')}</span>${esc(R.battleSize)}</div>` : ''}
+          ${R.disposition ? `<div><span>${t('disposition')}</span>${esc(R.disposition)}</div>` : ''}
+          <div><span>${t('unitsTitle')}</span>${R.units.length} · ${models} ${t('models')}</div>
+          ${warlord ? `<div><span>${t('warlord')}</span><a data-nav="#/r/${attr(R.id)}/u/${attr(warlord.id)}">${esc(warlord.label)}</a></div>` : ''}
           ${R.other.map(o => `<div><span>${esc(o.name)}</span>${esc(o.value)}</div>`).join('')}
         </div>
       </header>
 
       ${R.detachments.map(d => `
         <section class="card">
-          <div class="card-kicker">Destacamento${d.cost ? ` · ${d.cost} PD` : ''}</div>
+          <div class="card-kicker">${t('detachment')}${d.cost ? ` · ${d.cost} ${t('dp')}` : ''}</div>
           <h2>${esc(d.name)}</h2>
-          ${d.rules.map(r => `<div class="ability"><h4>${esc(r.name)}</h4><div class="rich">${md(r.text)}</div></div>`).join('') || '<p class="muted">Sin reglas incluidas en el export.</p>'}
+          ${d.rules.map(r => `<div class="ability"><h4>${esc(r.name)}</h4><div class="rich">${md(r.text)}</div></div>`).join('') || `<p class="muted">${t('noRules')}</p>`}
         </section>`).join('')}
 
       ${enh.length ? `
         <section class="card">
-          <div class="card-kicker">Mejoras</div>
+          <div class="card-kicker">${t('enhancements')}</div>
           ${enh.map(e => `
             <div class="ability">
               <h4>${esc(e.name)} <span class="muted">· ${e.pts} pts · <a data-nav="#/r/${attr(R.id)}/u/${attr(e.unit.id)}">${esc(e.unit.label)}</a></span></h4>
@@ -281,7 +368,7 @@ function armyView(R) {
 
       ${leaders.length ? `
         <section class="card">
-          <div class="card-kicker">Líderes asignados</div>
+          <div class="card-kicker">${t('leaders')}</div>
           ${leaders.map(u => `
             <div class="attach">
               <a data-nav="#/r/${attr(R.id)}/u/${attr(u.id)}">${esc(u.label)}</a>
@@ -290,7 +377,14 @@ function armyView(R) {
             </div>`).join('')}
         </section>` : ''}
 
-      <p class="muted small center">Importada ${new Date(R.importedAt).toLocaleString('es-ES')} · ${esc(R.gameSystem)}</p>
+      ${miss ? `
+        <details class="missing">
+          <summary>${t('missing', miss)}</summary>
+          <p class="muted small">${t('missingHelp')}</p>
+          <ul>${R.missing.names.map(n => `<li>${esc(n)}</li>`).join('')}${R.missing.texts.map(x => `<li>${esc(x.slice(0, 120))}${x.length > 120 ? '…' : ''}</li>`).join('')}</ul>
+        </details>` : ''}
+
+      <p class="muted small center">${t('imported')} ${new Date(R.importedAt).toLocaleString(lang === 'es' ? 'es-ES' : 'en-GB')} · ${esc(R.gameSystem)}</p>
     </div>`;
 }
 
@@ -302,29 +396,31 @@ function ruleChip(R, name, label = name) {
 
 function statBlock(p, showName) {
   const s = p.stats;
-  const order = [['M', 'M'], ['T', 'T'], ['SV', 'Sv'], ['W', 'W'], ['LD', 'LD'], ['OC', 'OC']];
-  const get = k => s[k] ?? s[k.toUpperCase()] ?? s[k.toLowerCase()] ?? '–';
+  const keys = ['M', 'T', 'SV', 'W', 'LD', 'OC'];
+  const head = t('sHead');
+  const get = k => s[k] ?? s[k.toUpperCase()] ?? s[k[0] + k.slice(1).toLowerCase()] ?? '–';
   const inv = s.InSv && s.InSv !== 'None' && s.InSv !== '-' ? s.InSv : '';
   return `
     <div class="statline">
       ${showName ? `<div class="stat-name">${esc(p.name)}${p.count > 1 ? ` <span class="muted">×${p.count}</span>` : ''}</div>` : ''}
       <div class="stats">
-        ${order.map(([lbl, k]) => `<div class="stat"><span>${lbl}</span><b>${esc(get(k))}</b></div>`).join('')}
-        ${inv ? `<div class="stat inv"><span>INV</span><b>${esc(inv)}</b></div>` : ''}
+        ${keys.map((k, i) => `<div class="stat"><span>${head[i]}</span><b>${esc(get(k))}</b></div>`).join('')}
+        ${inv ? `<div class="stat inv"><span>${head[6]}</span><b>${esc(inv)}</b></div>` : ''}
       </div>
-      ${s.Base ? `<div class="base">Peana: ${esc(s.Base)}</div>` : ''}
+      ${s.Base ? `<div class="base">${t('base')}: ${esc(s.Base)}</div>` : ''}
     </div>`;
 }
 
 function weaponTable(R, list, melee) {
   if (!list.length) return '';
   const skill = melee ? 'WS' : 'BS';
+  const h = t('wHead');
   return `
     <section class="card weapons ${melee ? 'melee' : 'ranged'}">
       <table>
         <thead><tr>
-          <th class="wname">${melee ? '⚔ Armas cuerpo a cuerpo' : '⌖ Armas a distancia'}</th>
-          <th>Range</th><th>A</th><th>${skill}</th><th>S</th><th>AP</th><th>D</th>
+          <th class="wname">${melee ? t('melee') : t('ranged')}</th>
+          <th>${h[0]}</th><th>${h[1]}</th><th>${melee ? h[3] : h[2]}</th><th>${h[4]}</th><th>${h[5]}</th><th>${h[6]}</th>
         </tr></thead>
         <tbody>
           ${list.map(w => {
@@ -352,20 +448,20 @@ function tracker(R, u, g) {
     const dmg = u.damaged && m.cur > 0 && m.cur >= u.damaged.from && m.cur <= u.damaged.to;
     return `
       <div class="tracker single ${m.cur === 0 ? 'dead' : ''} ${dmg ? 'damaged' : ''}">
-        <div class="tr-label">Heridas${dmg ? ' · <b>DAÑADO</b>' : ''}${m.cur === 0 ? ' · <b>DESTRUIDA</b>' : ''}</div>
+        <div class="tr-label">${t('wounds')}${dmg ? ` · <b>${t('damaged')}</b>` : ''}${m.cur === 0 ? ` · <b>${t('destroyed')}</b>` : ''}</div>
         <div class="stepper">
-          <button data-wound="${attr(u.id)}" data-i="0" data-d="-1" aria-label="Quitar herida">−</button>
+          <button data-wound="${attr(u.id)}" data-i="0" data-d="-1" aria-label="${attr(t('minus'))}">−</button>
           <div class="val">${m.cur}<small>/${m.max}</small></div>
-          <button data-wound="${attr(u.id)}" data-i="0" data-d="1" aria-label="Curar herida">＋</button>
+          <button data-wound="${attr(u.id)}" data-i="0" data-d="1" aria-label="${attr(t('plus'))}">＋</button>
         </div>
       </div>`;
   }
   return `
     <div class="tracker multi">
       <div class="tr-label">
-        Miniaturas vivas: <b>${h.alive}/${h.total}</b>
-        <span class="muted">· toca una miniatura para quitarle una herida</span>
-        ${h.cur < h.max ? `<button class="link" data-reset="${attr(u.id)}">Restablecer</button>` : ''}
+        ${t('alive')}: <b>${h.alive}/${h.total}</b>
+        <span class="muted">${t('tapHint')}</span>
+        ${h.cur < h.max ? `<button class="link" data-reset="${attr(u.id)}">${t('reset')}</button>` : ''}
       </div>
       <div class="tokens">
         ${w.map((m, i) => `
@@ -383,16 +479,16 @@ function datasheet(R, u, g) {
   return `
     <div class="page datasheet">
       <header class="ds-head">
-        <div class="ds-faction">${esc(u.factionKeywords.join(' · ') || u.faction)} · ${esc(roleOf(u))}</div>
+        <div class="ds-faction">${esc(u.factionKeywords.join(' · ') || u.faction)} · ${esc(t('role.' + u.role))}</div>
         <div class="ds-title">
           <h1>${esc(u.label)}</h1>
           <div class="ds-pts">${u.pts}<small>pts</small></div>
         </div>
         <div class="badges">
-          ${u.warlord ? '<span class="badge gold">♛ Señor de la guerra</span>' : ''}
+          ${u.warlord ? `<span class="badge gold">♛ ${t('warlord')}</span>` : ''}
           ${u.enhancements.map(e => `<span class="badge">✦ ${esc(e.name)} (+${e.pts})</span>`).join('')}
-          ${u.leads.length ? `<span class="badge">↳ Lidera a ${u.leads.map(link).join(', ')}</span>` : ''}
-          ${u.ledBy.length ? `<span class="badge">⚑ Liderada por ${u.ledBy.map(link).join(', ')}</span>` : ''}
+          ${u.leads.length ? `<span class="badge">${t('leads')} ${u.leads.map(link).join(', ')}</span>` : ''}
+          ${u.ledBy.length ? `<span class="badge">${t('ledBy')} ${u.ledBy.map(link).join(', ')}</span>` : ''}
         </div>
         ${u.profiles.map(p => statBlock(p, multiProfile)).join('')}
         ${tracker(R, u, g)}
@@ -401,42 +497,40 @@ function datasheet(R, u, g) {
       ${weaponTable(R, u.ranged, false)}
       ${weaponTable(R, u.melee, true)}
 
-      <div class="cols">
-        <section class="card">
-          <div class="card-kicker">Habilidades</div>
-          ${u.rules.length ? `<div class="chips"><span class="chips-label">Básicas y facción</span>${u.rules.map(n => ruleChip(R, n)).join('')}</div>` : ''}
-          ${u.abilities.map(a => `<div class="ability"><h4>${esc(a.name)}</h4><div class="rich">${md(a.text)}</div></div>`).join('')}
-          ${u.orders.map(o => `<div class="ability"><h4>Órdenes</h4><div class="rich">${md(o)}</div></div>`).join('')}
-        </section>
+      <section class="card">
+        <div class="card-kicker">${t('abilities')}</div>
+        ${u.rules.length ? `<div class="chips"><span class="chips-label">${t('coreFaction')}</span>${u.rules.map(n => ruleChip(R, n)).join('')}</div>` : ''}
+        ${u.abilities.map(a => `<div class="ability"><h4>${esc(a.name)}</h4><div class="rich">${md(a.text)}</div></div>`).join('')}
+        ${u.orders.map(o => `<div class="ability"><h4>${t('orders')}</h4><div class="rich">${md(o)}</div></div>`).join('')}
+      </section>
 
-        ${u.enhancements.length ? `
-        <section class="card accent">
-          <div class="card-kicker">Mejora</div>
-          ${u.enhancements.map(e => `<div class="ability"><h4>${esc(e.name)} <span class="muted">· ${e.pts} pts</span></h4>${e.text ? `<div class="rich">${md(e.text)}</div>` : ''}</div>`).join('')}
-        </section>` : ''}
+      ${u.enhancements.length ? `
+      <section class="card accent">
+        <div class="card-kicker">${t('enhancement')}</div>
+        ${u.enhancements.map(e => `<div class="ability"><h4>${esc(e.name)} <span class="muted">· ${e.pts} pts</span></h4>${e.text ? `<div class="rich">${md(e.text)}</div>` : ''}</div>`).join('')}
+      </section>` : ''}
 
-        ${u.wargear.length ? `
-        <section class="card">
-          <div class="card-kicker">Habilidades de equipo</div>
-          ${u.wargear.map(a => `<div class="ability"><h4>${esc(a.name)}</h4><div class="rich">${md(a.text)}</div></div>`).join('')}
-        </section>` : ''}
+      ${u.wargear.length ? `
+      <section class="card">
+        <div class="card-kicker">${t('wargear')}</div>
+        ${u.wargear.map(a => `<div class="ability"><h4>${esc(a.name)}</h4><div class="rich">${md(a.text)}</div></div>`).join('')}
+      </section>` : ''}
 
-        ${u.transport.length ? `
-        <section class="card">
-          <div class="card-kicker">Transporte</div>
-          ${u.transport.map(t => `<div class="rich">${md(t)}</div>`).join('')}
-        </section>` : ''}
+      ${u.transport.length ? `
+      <section class="card">
+        <div class="card-kicker">${t('transport')}</div>
+        ${u.transport.map(x => `<div class="rich">${md(x)}</div>`).join('')}
+      </section>` : ''}
 
-        <section class="card">
-          <div class="card-kicker">Composición</div>
-          <ul class="comp">${u.models.map(m => `<li><b>${m.count}×</b> ${esc(m.name)}</li>`).join('')}</ul>
-          ${u.composition ? `<div class="rich small muted">${md(u.composition)}</div>` : ''}
-        </section>
-      </div>
+      <section class="card">
+        <div class="card-kicker">${t('composition')}</div>
+        <ul class="comp">${u.models.map(m => `<li><b>${m.count}×</b> ${esc(m.name)}</li>`).join('')}</ul>
+        ${u.composition ? `<div class="rich small muted">${md(u.composition)}</div>` : ''}
+      </section>
 
       <section class="keywords">
-        <div><span>Palabras clave</span>${esc(u.keywords.join(', '))}</div>
-        ${u.factionKeywords.length ? `<div><span>Facción</span>${esc(u.factionKeywords.join(', '))}</div>` : ''}
+        <div><span>${t('keywords')}</span>${esc(u.keywords.join(', '))}</div>
+        ${u.factionKeywords.length ? `<div><span>${t('faction')}</span>${esc(u.factionKeywords.join(', '))}</div>` : ''}
       </section>
     </div>`;
 }
@@ -444,14 +538,14 @@ function datasheet(R, u, g) {
 function rulesView(R) {
   const det = R.detachments.flatMap(d => d.rules.map(r => ({ ...r, src: d.name })));
   const detNames = new Set(det.map(r => r.name));
-  const core = Object.keys(R.glossary).filter(n => !detNames.has(n)).sort((a, b) => a.localeCompare(b));
+  const core = Object.keys(R.glossary).filter(n => !detNames.has(n)).sort((a, b) => a.localeCompare(b, lang));
   return `
     <div class="page">
-      <h1 class="page-title">Reglas</h1>
-      <input class="search" type="search" placeholder="Buscar regla…" data-search autocomplete="off">
-      ${det.length ? `<div class="card-kicker sec">Destacamento</div>` : ''}
+      <h1 class="page-title">${t('tabRules')}</h1>
+      <input class="search" type="search" placeholder="${attr(t('search'))}" data-search autocomplete="off">
+      ${det.length ? `<div class="card-kicker sec">${t('detachment')}</div>` : ''}
       ${det.map(r => ruleItem(r.name, r.text, r.src)).join('')}
-      <div class="card-kicker sec">Reglas de la lista</div>
+      <div class="card-kicker sec">${t('listRules')}</div>
       ${core.map(n => ruleItem(n, R.glossary[n])).join('')}
     </div>`;
 }
@@ -477,33 +571,34 @@ function gameView(R, g) {
   const alive = tot.filter(h => h.cur > 0).length;
   return `
     <div class="page">
-      <h1 class="page-title">Partida</h1>
+      <h1 class="page-title">${t('tabGame')}</h1>
       <div class="game-grid">
-        ${step('round', 'Ronda', 1)}
-        ${step('cp', 'Puntos de mando')}
-        ${step('vpMe', 'PV propios')}
-        ${step('vpOpp', 'PV rival')}
+        ${step('round', t('round'), 1)}
+        ${step('cp', t('cp'))}
+        ${step('vpMe', t('vpMe'))}
+        ${step('vpOpp', t('vpOpp'))}
       </div>
-      <div class="card-kicker sec">Estado del ejército · ${alive}/${R.units.length} unidades en juego</div>
+      <div class="card-kicker sec">${t('armyState', alive, R.units.length)}</div>
       <div class="glist">
         ${R.units.map((u, i) => {
           const h = tot[i];
           return `
           <div class="gunit ${h.cur === 0 ? 'dead' : ''}" data-nav="#/r/${attr(R.id)}/u/${attr(u.id)}">
             <div class="gu-name">${esc(u.label)}</div>
-            <div class="gu-meta">${h.total > 1 ? `${h.alive}/${h.total} min. · ` : ''}${h.cur}/${h.max} H</div>
+            <div class="gu-meta">${h.total > 1 ? `${h.alive}/${h.total} ${t('minShort')} · ` : ''}${h.cur}/${h.max} ${t('wShort')}</div>
             <div class="hbar"><i style="width:${(100 * h.cur / h.max).toFixed(1)}%"></i></div>
           </div>`;
         }).join('')}
       </div>
-      <div class="center"><button class="btn danger" data-act="newgame">Nueva partida</button></div>
+      <div class="center"><button class="btn danger" data-act="newgame">${t('newGame')}</button></div>
     </div>`;
 }
 
 // ---------- Hoja de reglas ----------
 function openRule(R, name, label) {
-  $('#sheet-title').textContent = label && label !== name ? `${label}` : name;
-  $('#sheet-body').innerHTML = md(R.glossary[name] || 'Sin descripción.');
+  $('#sheet-title').textContent = label || name;
+  $('#sheet-body').innerHTML = md(R.glossary[name] || t('noDesc'));
+  $('#sheet .icon-btn')?.setAttribute('aria-label', t('close'));
   $('#sheet').hidden = false;
 }
 function closeSheet() { $('#sheet').hidden = true; }
@@ -513,65 +608,67 @@ let pendingDelete = null;
 let pendingNewGame = false;
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-close],[data-rule],[data-wound],[data-reset],[data-g],[data-del],[data-act],[data-nav]');
-  if (!t) return;
+  const el = e.target.closest('[data-close],[data-rule],[data-wound],[data-reset],[data-g],[data-del],[data-act],[data-lang],[data-nav]');
+  if (!el) return;
   const rt = route();
 
-  if (t.dataset.close !== undefined) return closeSheet();
+  if (el.dataset.close !== undefined) return closeSheet();
 
-  if (t.dataset.rule) {
+  if (el.dataset.lang) { e.stopPropagation(); return setLang(el.dataset.lang); }
+
+  if (el.dataset.rule) {
     e.stopPropagation();
-    return openRule(getRoster(rt.rid), t.dataset.rule, t.dataset.label);
+    return openRule(getRoster(rt.rid), el.dataset.rule, el.dataset.label);
   }
 
-  if (t.dataset.wound) {
+  if (el.dataset.wound) {
     const R = getRoster(rt.rid); const g = getGame(R.id);
-    const u = R.units.find(x => x.id === t.dataset.wound);
+    const u = R.units.find(x => x.id === el.dataset.wound);
     const w = woundsOf(g, u).map(m => m.cur);
-    const i = +t.dataset.i; const d = +t.dataset.d; const max = maxWounds(u)[i].max;
-    // En miniaturas múltiples, tocar una ya eliminada la devuelve a la vida.
+    const i = +el.dataset.i; const d = +el.dataset.d; const max = maxWounds(u)[i].max;
+    // En unidades de varias miniaturas, tocar una ya eliminada la devuelve a la vida.
     w[i] = d < 0 && w[i] === 0 && w.length > 1 ? max : Math.max(0, Math.min(max, w[i] + d));
     g.wounds[u.id] = w; saveGame(R.id, g); render();
     if (navigator.vibrate) navigator.vibrate(10);
     return;
   }
 
-  if (t.dataset.reset) {
+  if (el.dataset.reset) {
     const R = getRoster(rt.rid); const g = getGame(R.id);
-    delete g.wounds[t.dataset.reset]; saveGame(R.id, g); return render();
+    delete g.wounds[el.dataset.reset]; saveGame(R.id, g); return render();
   }
 
-  if (t.dataset.g) {
+  if (el.dataset.g) {
     const R = getRoster(rt.rid); const g = getGame(R.id);
-    const min = t.dataset.min != null ? +t.dataset.min : 0;
-    g[t.dataset.g] = Math.max(min, (g[t.dataset.g] || 0) + +t.dataset.d);
+    const min = el.dataset.min != null ? +el.dataset.min : 0;
+    g[el.dataset.g] = Math.max(min, (g[el.dataset.g] || 0) + +el.dataset.d);
     saveGame(R.id, g); return render();
   }
 
-  if (t.dataset.del) {
+  if (el.dataset.del) {
     e.stopPropagation();
-    if (pendingDelete === t.dataset.del) { deleteRoster(t.dataset.del); pendingDelete = null; toast('Lista borrada'); return render(); }
-    pendingDelete = t.dataset.del;
-    t.textContent = '¿Seguro?'; t.classList.add('armed');
-    setTimeout(() => { if (pendingDelete === t.dataset.del) { pendingDelete = null; render(); } }, 3000);
+    if (pendingDelete === el.dataset.del) { deleteRoster(el.dataset.del); pendingDelete = null; toast(t('deleted')); return render(); }
+    pendingDelete = el.dataset.del;
+    el.textContent = t('sure'); el.classList.add('armed');
+    setTimeout(() => { if (pendingDelete === el.dataset.del) { pendingDelete = null; render(); } }, 3000);
     return;
   }
 
-  if (t.dataset.act === 'import') return $('#file').click();
+  if (el.dataset.act === 'import') return $('#file').click();
 
-  if (t.dataset.act === 'newgame') {
+  if (el.dataset.act === 'newgame') {
     if (!pendingNewGame) {
-      pendingNewGame = true; t.textContent = 'Pulsa otra vez para reiniciar';
+      pendingNewGame = true; el.textContent = t('confirmNew');
       setTimeout(() => { pendingNewGame = false; if (route().sub === 'game') render(); }, 3000);
       return;
     }
     pendingNewGame = false;
-    saveGame(rt.rid, newGame()); toast('Partida reiniciada'); return render();
+    saveGame(rt.rid, newGame()); toast(t('gameReset')); return render();
   }
 
-  if (t.dataset.nav) {
-    if (location.hash === t.dataset.nav) return;
-    go(t.dataset.nav);
+  if (el.dataset.nav) {
+    if (location.hash === el.dataset.nav) return;
+    go(el.dataset.nav);
   }
 });
 
@@ -594,7 +691,7 @@ $('#file').addEventListener('change', async e => {
   if (!f) return;
   try {
     const id = importText(await f.text());
-    toast('Lista importada');
+    toast(t('importedToast'));
     go('#/r/' + encodeURIComponent(id) + '/army');
   } catch (err) {
     toast(err.message, 5000);
@@ -602,6 +699,9 @@ $('#file').addEventListener('change', async e => {
 });
 
 window.addEventListener('hashchange', () => { closeSheet(); render(); });
+
+document.documentElement.lang = lang;
+await loadDict(lang);
 render();
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

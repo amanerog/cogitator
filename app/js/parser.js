@@ -150,6 +150,7 @@ function parseUnit(sel, factionName) {
 
   // Una unidad de una sola miniatura (type: model) cuenta como 1.
   if (!u.models.length) u.models.push({ name: sel.name, count: 1, wounds: u.profiles[0] ? parseInt(u.profiles[0].stats.W, 10) || 1 : 1 });
+  u.role = roleOf(u);
   u.modelCount = u.models.reduce((a, m) => a + m.count, 0);
   // Completa heridas de miniaturas sin perfil propio con el primer perfil disponible.
   for (const m of u.models) if (m.wounds == null) m.wounds = u.profiles[0] ? parseInt(u.profiles[0].stats.W, 10) || 1 : 1;
@@ -158,13 +159,13 @@ function parseUnit(sel, factionName) {
 
 export function roleOf(u) {
   const k = new Set(u.keywords);
-  if (k.has('Epic Hero') || k.has('Character')) return 'Personajes';
-  if (k.has('Battleline')) return 'Línea de batalla';
-  if (k.has('Dedicated Transport')) return 'Transportes dedicados';
-  if (k.has('Fortification')) return 'Fortificaciones';
-  return 'Otras unidades';
+  if (k.has('Epic Hero') || k.has('Character')) return 'characters';
+  if (k.has('Battleline')) return 'battleline';
+  if (k.has('Dedicated Transport')) return 'transports';
+  if (k.has('Fortification')) return 'fortifications';
+  return 'other';
 }
-export const ROLE_ORDER = ['Personajes', 'Línea de batalla', 'Transportes dedicados', 'Otras unidades', 'Fortificaciones'];
+export const ROLE_ORDER = ['characters', 'battleline', 'transports', 'other', 'fortifications'];
 
 export function parseRoster(json) {
   const r = json && json.roster;

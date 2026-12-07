@@ -304,3 +304,17 @@ h1, h2, h3, h4 { margin: 0; font-weight: 700; letter-spacing: .01em; }
   transition: .2s; pointer-events: none; max-width: 90vw; text-align: center;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Selector de idioma ---------- */
+.lang { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; flex: none; }
+.lang button {
+  border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700;
+  min-width: 40px; min-height: 34px; padding: 0 8px; letter-spacing: .05em;
+}
+.lang button.on { background: var(--gold); color: #1a1508; }
+.side-top .side-title { flex: 1; }
+.home-actions { display: flex; align-items: center; gap: 10px; }
+
+.missing { margin: 8px 0 14px; padding: 12px 16px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 13px; }
+.missing summary { cursor: pointer; }
+.missing ul { margin: 8px 0 0; padding-left: 18px; -webkit-user-select: text; user-select: text; }
