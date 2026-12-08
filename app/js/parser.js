@@ -30,6 +30,7 @@ function parseConfig(sel, cfg) {
     case 'Detachment':
       for (const k of kids) {
         cfg.detachments.push({
+          key: k.name,
           name: k.name,
           cost: costOf(k, 'Detachment Points'),
           // En 11ª cada destacamento trae su disposición de fuerzas como categoría.
