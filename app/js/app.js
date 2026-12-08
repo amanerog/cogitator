@@ -34,7 +34,7 @@ const UI = {
     armyState: (a, b) => `Estado del ejército · ${a}/${b} unidades en juego`, minShort: 'min.', wShort: 'H',
     primary: 'Misión primaria', myDisp: 'Tu disposición', oppDisp: 'Disposición del rival', pickOpp: 'Elige la disposición del rival para ver tu misión.',
     youPlay: 'Tú juegas', oppPlays: 'El rival juega', matrix: 'Tus misiones posibles', vsOpp: 'Rival →',
-    fromDet: 'de tus destacamentos', capNote: 'Máximo 15 VP de primaria por ronda y 45 en la partida. Resumen orientativo: los VP exactos están en la carta.',
+    fromDet: 'de tus destacamentos', capNote: 'VP según las cartas publicadas en gdmissions.app; textos resumidos. Ante la duda, manda la carta.', actLabel: 'Acción',
     newGame: 'Nueva partida', confirmNew: 'Pulsa otra vez para reiniciar', gameReset: 'Partida reiniciada',
     deleted: 'Lista borrada', importedToast: 'Lista importada', noDesc: 'Sin descripción.', close: 'Cerrar',
     missing: n => `${n} elementos sin traducir (se muestran en inglés)`,
@@ -64,7 +64,7 @@ const UI = {
     armyState: (a, b) => `Army status · ${a}/${b} units in play`, minShort: 'mdl.', wShort: 'W',
     primary: 'Primary mission', myDisp: 'Your disposition', oppDisp: "Opponent's disposition", pickOpp: "Pick the opponent's disposition to see your mission.",
     youPlay: 'You play', oppPlays: 'Opponent plays', matrix: 'Your possible missions', vsOpp: 'Opponent →',
-    fromDet: 'from your detachments', capNote: 'Primary capped at 15 VP per round and 45 per game. Rough summary: exact VP are on the card.',
+    fromDet: 'from your detachments', capNote: 'VP from the cards published on gdmissions.app; texts summarised. When in doubt, the card wins.', actLabel: 'Action',
     newGame: 'New game', confirmNew: 'Tap again to reset', gameReset: 'Game reset',
     deleted: 'List deleted', importedToast: 'List imported', noDesc: 'No description.', close: 'Close',
     missing: n => `${n} untranslated items`, missingHelp: '',
@@ -616,7 +616,9 @@ function primaryBlock(R, g) {
     const m = missionInfo(key, lang);
     return `<details class="mission" ${open ? 'open' : ''}>
       <summary><span class="card-kicker">${label}</span><b>${esc(m.name)}</b>${lang !== 'en' ? `<small>${esc(key)}</small>` : ''}</summary>
-      <ul>${m.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
+      ${m.pre ? `<p class="m-pre">${esc(m.pre)}</p>` : ''}
+      ${m.blocks.map(b => `<div class="m-when">${esc(b.when)}</div>${b.rows.map(r => `<div class="m-row"><span class="vp">${esc(r.vp)}<small>VP</small></span><span>${esc(r.text)}</span></div>`).join('')}`).join('')}
+      ${m.action ? `<div class="m-act"><b>${t('actLabel')}: ${esc(m.action.name)}</b><span>${esc(m.action.text)}</span></div>` : ''}
     </details>`;
   };
   return `

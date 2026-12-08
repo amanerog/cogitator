@@ -337,8 +337,16 @@ h1, h2, h3, h4 { margin: 0; font-weight: 700; letter-spacing: .01em; }
 .mission summary .card-kicker { width: 100%; margin: 0; }
 .mission summary b { font-size: 18px; color: var(--gold); }
 .mission summary small { color: var(--muted); }
-.mission ul { margin: 8px 0 6px; padding-left: 20px; }
-.mission li { padding: 3px 0; line-height: 1.4; }
+.m-pre { margin: 8px 0; line-height: 1.4; color: var(--muted); }
+.m-when { margin: 12px 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gold-dim); }
+.m-row { display: flex; gap: 12px; align-items: flex-start; padding: 5px 0; line-height: 1.4; }
+.m-row .vp {
+  flex: 0 0 auto; min-width: 58px; text-align: center; padding: 4px 6px; border-radius: 6px;
+  background: var(--panel2); border: 1px solid var(--gold-dim); color: #f0d98f; font-weight: 700; white-space: nowrap;
+}
+.m-row .vp small { display: block; font-size: 9px; color: var(--muted); letter-spacing: .08em; }
+.m-act { margin: 10px 0 6px; padding: 8px 10px; border-left: 3px solid var(--gold); background: rgba(201, 165, 74, .06); border-radius: 0 6px 6px 0; line-height: 1.4; }
+.m-act b { display: block; color: var(--gold); margin-bottom: 2px; }
 .mx-wrap { overflow-x: auto; margin: 8px 0; }
 .mx { border-collapse: collapse; font-size: 13px; min-width: 100%; }
 .mx th, .mx td { border: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: top; }
