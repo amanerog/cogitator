@@ -32,12 +32,15 @@ function parseConfig(sel, cfg) {
         cfg.detachments.push({
           name: k.name,
           cost: costOf(k, 'Detachment Points'),
+          // En 11ª cada destacamento trae su disposición de fuerzas como categoría.
+          disposition: (k.categories || []).map(c => c.name).find(n => n !== 'Configuration') || '',
           rules: (k.rules || []).map(r => ({ name: r.name, text: r.description || '' })),
         });
       }
       break;
     case 'Force Disposition':
       cfg.disposition = kids.map(k => k.name).join(', ');
+      cfg.dispositionKey = kids[0]?.name || '';
       break;
     case 'Show/Hide Options':
       break;
@@ -173,7 +176,7 @@ export function parseRoster(json) {
     throw new Error('El archivo no parece un export JSON de New Recruit (falta "roster.forces").');
   }
   const glossary = {};
-  const cfg = { battleSize: '', disposition: '', detachments: [], other: [] };
+  const cfg = { battleSize: '', disposition: '', dispositionKey: '', detachments: [], other: [] };
   const units = [];
   const factions = [];
 

@@ -318,3 +318,32 @@ h1, h2, h3, h4 { margin: 0; font-weight: 700; letter-spacing: .01em; }
 .missing { margin: 8px 0 14px; padding: 12px 16px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 13px; }
 .missing summary { cursor: pointer; }
 .missing ul { margin: 8px 0 0; padding-left: 18px; -webkit-user-select: text; user-select: text; }
+
+/* Misión primaria */
+.card.primary { padding-top: 10px; }
+.disp-row { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; }
+.disp-row > span { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.disp-row small { text-transform: none; letter-spacing: 0; }
+.chip-btn {
+  border: 1px solid var(--line); background: var(--panel2); color: var(--text); border-radius: 8px;
+  padding: 9px 12px; font: inherit; font-size: 14px; min-height: 40px;
+}
+.chip-btn.on { border-color: var(--gold); background: rgba(201, 165, 74, .18); color: #f0d98f; font-weight: 600; }
+.mission { border-top: 1px solid var(--line); padding: 10px 0 4px; }
+.mission summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.mission summary::-webkit-details-marker { display: none; }
+.mission summary::after { content: '▸'; color: var(--muted); margin-left: auto; }
+.mission[open] summary::after { content: '▾'; }
+.mission summary .card-kicker { width: 100%; margin: 0; }
+.mission summary b { font-size: 18px; color: var(--gold); }
+.mission summary small { color: var(--muted); }
+.mission ul { margin: 8px 0 6px; padding-left: 20px; }
+.mission li { padding: 3px 0; line-height: 1.4; }
+.mx-wrap { overflow-x: auto; margin: 8px 0; }
+.mx { border-collapse: collapse; font-size: 13px; min-width: 100%; }
+.mx th, .mx td { border: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: top; }
+.mx th { color: var(--muted); font-weight: 600; font-size: 12px; }
+.mx th.on { color: var(--gold); }
+.mx td { cursor: pointer; }
+.mx td.on { background: rgba(201, 165, 74, .18); color: #f0d98f; font-weight: 600; }
+.card.primary .note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }

@@ -1,5 +1,6 @@
 import { parseRoster, ROLE_ORDER, ruleFor, splitKeywords } from './parser.js';
 import { makeTranslator } from './translate.js';
+import { DISPOSITIONS, missionFor, missionInfo, dispName } from './missions.js';
 
 // ---------- Idioma ----------
 const LKEY = 'cogitator.lang';
@@ -31,6 +32,9 @@ const UI = {
     wargear: 'Habilidades de equipo', transport: 'Transporte', composition: 'Composición', keywords: 'Palabras clave', faction: 'Facción',
     search: 'Buscar regla…', listRules: 'Reglas de la lista', round: 'Ronda', cp: 'Puntos de mando', vpMe: 'PV propios', vpOpp: 'PV rival',
     armyState: (a, b) => `Estado del ejército · ${a}/${b} unidades en juego`, minShort: 'min.', wShort: 'H',
+    primary: 'Misión primaria', myDisp: 'Tu disposición', oppDisp: 'Disposición del rival', pickOpp: 'Elige la disposición del rival para ver tu misión.',
+    youPlay: 'Tú juegas', oppPlays: 'El rival juega', matrix: 'Tus misiones posibles', vsOpp: 'Rival →',
+    fromDet: 'de tus destacamentos', capNote: 'Máximo 15 VP de primaria por ronda y 45 en la partida. Resumen orientativo: los VP exactos están en la carta.',
     newGame: 'Nueva partida', confirmNew: 'Pulsa otra vez para reiniciar', gameReset: 'Partida reiniciada',
     deleted: 'Lista borrada', importedToast: 'Lista importada', noDesc: 'Sin descripción.', close: 'Cerrar',
     missing: n => `${n} elementos sin traducir (se muestran en inglés)`,
@@ -58,6 +62,9 @@ const UI = {
     wargear: 'Wargear abilities', transport: 'Transport', composition: 'Composition', keywords: 'Keywords', faction: 'Faction',
     search: 'Search rules…', listRules: 'List rules', round: 'Round', cp: 'Command points', vpMe: 'My VP', vpOpp: 'Opponent VP',
     armyState: (a, b) => `Army status · ${a}/${b} units in play`, minShort: 'mdl.', wShort: 'W',
+    primary: 'Primary mission', myDisp: 'Your disposition', oppDisp: "Opponent's disposition", pickOpp: "Pick the opponent's disposition to see your mission.",
+    youPlay: 'You play', oppPlays: 'Opponent plays', matrix: 'Your possible missions', vsOpp: 'Opponent →',
+    fromDet: 'from your detachments', capNote: 'Primary capped at 15 VP per round and 45 per game. Rough summary: exact VP are on the card.',
     newGame: 'New game', confirmNew: 'Tap again to reset', gameReset: 'Game reset',
     deleted: 'List deleted', importedToast: 'List imported', noDesc: 'No description.', close: 'Close',
     missing: n => `${n} untranslated items`, missingHelp: '',
@@ -351,7 +358,7 @@ function armyView(R) {
 
       ${R.detachments.map(d => `
         <section class="card">
-          <div class="card-kicker">${t('detachment')}${d.cost ? ` · ${d.cost} ${t('dp')}` : ''}</div>
+          <div class="card-kicker">${t('detachment')}${d.cost ? ` · ${d.cost} ${t('dp')}` : ''}${d.disposition ? ` · ${esc(dispName(d.disposition, lang))}` : ''}</div>
           <h2>${esc(d.name)}</h2>
           ${d.rules.map(r => `<div class="ability"><h4>${esc(r.name)}</h4><div class="rich">${md(r.text)}</div></div>`).join('') || `<p class="muted">${t('noRules')}</p>`}
         </section>`).join('')}
@@ -578,6 +585,7 @@ function gameView(R, g) {
         ${step('vpMe', t('vpMe'))}
         ${step('vpOpp', t('vpOpp'))}
       </div>
+      ${primaryBlock(R, g)}
       <div class="card-kicker sec">${t('armyState', alive, R.units.length)}</div>
       <div class="glist">
         ${R.units.map((u, i) => {
@@ -591,6 +599,40 @@ function gameView(R, g) {
         }).join('')}
       </div>
       <div class="center"><button class="btn danger" data-act="newgame">${t('newGame')}</button></div>
+    </div>`;
+}
+
+// ---------- Misión primaria ----------
+function myDispositions(R) {
+  const own = [...new Set([R.dispositionKey, ...R.detachments.map(d => d.disposition)])].filter(d => DISPOSITIONS.includes(d));
+  return own.length ? own : DISPOSITIONS;
+}
+function primaryBlock(R, g) {
+  const mine = myDispositions(R);
+  const me = mine.includes(g.myDisp) ? g.myDisp : (mine.includes(R.dispositionKey) ? R.dispositionKey : mine[0]);
+  const opp = DISPOSITIONS.includes(g.oppDisp) ? g.oppDisp : null;
+  const chips = (who, list, cur) => list.map(d => `<button class="chip-btn ${d === cur ? 'on' : ''}" data-disp="${who}" data-v="${attr(d)}">${esc(dispName(d, lang))}</button>`).join('');
+  const card = (key, label, open) => {
+    const m = missionInfo(key, lang);
+    return `<details class="mission" ${open ? 'open' : ''}>
+      <summary><span class="card-kicker">${label}</span><b>${esc(m.name)}</b>${lang !== 'en' ? `<small>${esc(key)}</small>` : ''}</summary>
+      <ul>${m.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
+    </details>`;
+  };
+  return `
+    <div class="card-kicker sec">${t('primary')}</div>
+    <div class="card primary">
+      <div class="disp-row"><span>${t('myDisp')}${mine !== DISPOSITIONS ? ` <small>(${t('fromDet')})</small>` : ''}</span><div class="chips">${chips('me', mine, me)}</div></div>
+      <div class="disp-row"><span>${t('oppDisp')}</span><div class="chips">${chips('opp', DISPOSITIONS, opp)}</div></div>
+      ${opp ? card(missionFor(me, opp), t('youPlay'), true) + card(missionFor(opp, me), t('oppPlays'), false) : `<p class="muted">${t('pickOpp')}</p>`}
+      <details class="mission">
+        <summary><span class="card-kicker">${t('matrix')}</span></summary>
+        <div class="mx-wrap"><table class="mx">
+          <tr><th>${t('vsOpp')}</th>${DISPOSITIONS.map(d => `<th class="${d === opp ? 'on' : ''}">${esc(dispName(d, lang))}</th>`).join('')}</tr>
+          ${mine.map(m => `<tr><th class="${m === me ? 'on' : ''}">${esc(dispName(m, lang))}</th>${DISPOSITIONS.map(d => `<td class="${m === me && d === opp ? 'on' : ''}" data-disp="pair" data-me="${attr(m)}" data-v="${attr(d)}">${esc(missionInfo(missionFor(m, d), lang).name)}</td>`).join('')}</tr>`).join('')}
+        </table></div>
+      </details>
+      <p class="note">${t('capNote')}</p>
     </div>`;
 }
 
@@ -608,7 +650,7 @@ let pendingDelete = null;
 let pendingNewGame = false;
 
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-close],[data-rule],[data-wound],[data-reset],[data-g],[data-del],[data-act],[data-lang],[data-nav]');
+  const el = e.target.closest('[data-close],[data-rule],[data-wound],[data-reset],[data-g],[data-disp],[data-del],[data-act],[data-lang],[data-nav]');
   if (!el) return;
   const rt = route();
 
@@ -642,6 +684,14 @@ document.addEventListener('click', e => {
     const R = getRoster(rt.rid); const g = getGame(R.id);
     const min = el.dataset.min != null ? +el.dataset.min : 0;
     g[el.dataset.g] = Math.max(min, (g[el.dataset.g] || 0) + +el.dataset.d);
+    saveGame(R.id, g); return render();
+  }
+
+  if (el.dataset.disp) {
+    const R = getRoster(rt.rid); const g = getGame(R.id);
+    if (el.dataset.disp === 'me') g.myDisp = el.dataset.v;
+    else if (el.dataset.disp === 'opp') g.oppDisp = g.oppDisp === el.dataset.v ? null : el.dataset.v;
+    else { g.myDisp = el.dataset.me; g.oppDisp = el.dataset.v; }
     saveGame(R.id, g); return render();
   }
 
