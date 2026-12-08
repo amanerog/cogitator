@@ -424,3 +424,21 @@ button.link { background: none; border: 0; color: var(--gold); font: inherit; fo
 .res-grid b { font-size: 24px; color: #f0d98f; font-variant-numeric: tabular-nums; }
 .res-grid small { color: var(--muted); font-size: 11px; }
 .calc-link { border: 0; background: none; font-size: 15px; padding: 0 0 0 8px; opacity: .7; }
+
+/* Turno: marcar qué ha hecho cada unidad */
+.act-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+.act { border: 1px solid var(--line); background: var(--panel2); color: var(--muted); border-radius: 8px; min-height: 44px; font: inherit; font-size: 14px; font-weight: 600; }
+.act.on { background: rgba(95, 168, 104, .18); border-color: var(--ok); color: #bfe3c4; }
+.phase-pick .chip-btn { flex: 1; font-size: 15px; min-height: 48px; }
+.tlist { display: flex; flex-direction: column; gap: 8px; }
+.tunit { display: flex; align-items: stretch; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.tunit.done { opacity: .5; }
+.tu-check { flex: 0 0 64px; border: 0; border-right: 1px solid var(--line); background: var(--panel2); color: var(--gold); font-size: 30px; font-weight: 700; }
+.tunit.done .tu-check { background: rgba(95, 168, 104, .2); color: #bfe3c4; }
+.tu-body { flex: 1; padding: 10px 14px; cursor: pointer; }
+.tu-name { font-weight: 700; font-size: 16px; }
+.tu-name .muted { font-weight: 400; font-size: 13px; }
+.tu-stats { font-size: 13px; color: var(--muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
+.tu-w { font-size: 13px; margin-top: 4px; color: #d9d2c0; }
+.ul-item.acted { opacity: .5; }
+.ul-did { color: #bfe3c4; letter-spacing: 2px; }
