@@ -52,79 +52,92 @@ export function woundNeed(S, T) {
 const clamp1 = v => Math.max(-1, Math.min(1, v));
 
 /*
- w: { A, skill, S, AP, D, abil }   skill = 2..6 (BS/WS), null si Torrent
- o: { models, target:{T,Sv,Inv,W,N,FNP}, hitMod, woundMod, cover, half, charged, stationary,
-      rrHit:'none'|'ones'|'all', rrWound:'none'|'ones'|'all', anti:{kw:true}, critHit:6, lethalOff }
+ Varias armas de una unidad atacando al mismo objetivo (el daño se reparte entre sus miniaturas).
+ list: [{ A, skill, S, AP, D, abil, models }]   skill = 2..6 (HP/HA), null si Torrente
+ o: { target:{T,Sv,Inv,W,N,FNP}, hitMod, woundMod, cover, half, charged, stationary,
+      rrHit:'none'|'ones'|'all', rrWound:'none'|'ones'|'all', anti:{kw:true} }
 */
-export function simulate(w, o, iters = 6000) {
-  const A = dice(w.A); const D = dice(w.D);
-  const meltaAdd = o.half && w.abil.melta ? dice(w.abil.melta) : () => 0;
-  const sus = w.abil.sustained ? dice(w.abil.sustained) : null;
-  const rapid = o.half && w.abil.rapid ? dice(w.abil.rapid) : null;
+export function simulateUnit(list, o, iters = 4000) {
   const t = o.target;
-  const need = Math.min(7, (w.skill || 7) + (o.cover && !w.abil.ignoresCover ? 1 : 0));
-  const hitMod = clamp1(o.hitMod + (w.abil.heavy && o.stationary ? 1 : 0));
-  const woundMod = clamp1(o.woundMod + (w.abil.lance && o.charged ? 1 : 0));
-  const wNeed = woundNeed(w.S, t.T);
-  let critW = 6;
-  for (const an of w.abil.anti) if (o.anti?.[an.kw]) critW = Math.min(critW, an.on);
-  const rrWound = w.abil.twin ? 'all' : o.rrWound;
-  const save = Math.max(2, t.Sv - w.AP); // tirada necesaria con FP (1 siempre falla)
-  const useInv = t.Inv && t.Inv < save;
-  const saveNeed = useInv ? t.Inv : save;
-  const critHit = o.critHit || 6;
-
-  const tot = { hits: 0, wounds: 0, unsaved: 0, dmg: 0, kills: 0, wipe: 0 };
+  const prep = list.map(w => {
+    let critW = 6;
+    for (const an of w.abil.anti) if (o.anti?.[an.kw]) critW = Math.min(critW, an.on);
+    const save = Math.max(2, t.Sv - w.AP);
+    const useInv = t.Inv && t.Inv < save;
+    return {
+      w, A: dice(w.A), D: dice(w.D),
+      melta: o.half && w.abil.melta ? dice(w.abil.melta) : () => 0,
+      sus: w.abil.sustained ? dice(w.abil.sustained) : null,
+      rapid: o.half && w.abil.rapid ? dice(w.abil.rapid) : null,
+      need: Math.min(7, (w.skill || 7) + (o.cover && !w.abil.ignoresCover ? 1 : 0)),
+      hitMod: clamp1(o.hitMod + (w.abil.heavy && o.stationary ? 1 : 0)),
+      woundMod: clamp1(o.woundMod + (w.abil.lance && o.charged ? 1 : 0)),
+      wNeed: woundNeed(w.S, t.T), critW,
+      rrWound: w.abil.twin ? 'all' : o.rrWound,
+      saveNeed: useInv ? t.Inv : save, useInv,
+      tot: { attacks: 0, hits: 0, wounds: 0, unsaved: 0, dmg: 0 },
+    };
+  });
+  const tot = { attacks: 0, hits: 0, wounds: 0, unsaved: 0, dmg: 0, kills: 0, wipe: 0 };
   for (let it = 0; it < iters; it++) {
-    // Dados de ataque
-    let n = 0;
-    for (let m = 0; m < o.models; m++) {
-      n += A();
-      if (rapid) n += rapid();
-      if (w.abil.blast) n += w.abil.blast * Math.floor(t.N / 5);
-    }
-    // Impactar
-    let hits = 0; let auto = 0;
-    for (let i = 0; i < n; i++) {
-      if (w.abil.torrent) { hits++; continue; }
-      const roll = () => { const r = d6(); return { r, ok: r !== 1 && (r >= critHit || r + hitMod >= need), crit: r >= critHit }; };
-      let h = roll();
-      if (!h.ok && (o.rrHit === 'all' || (o.rrHit === 'ones' && h.r === 1))) h = roll();
-      if (!h.ok) continue;
-      if (h.crit && w.abil.lethal && !o.lethalOff) auto++; else hits++;
-      if (h.crit && sus) hits += sus();
-    }
-    // Herir
-    let wounds = auto; let devs = 0;
-    for (let i = 0; i < hits; i++) {
-      const roll = () => { const r = d6(); const crit = r >= critW; return { r, crit, ok: r !== 1 && (crit || r + woundMod >= wNeed) }; };
-      let h = roll();
-      if (!h.ok && (rrWound === 'all' || (rrWound === 'ones' && h.r === 1))) h = roll();
-      if (!h.ok) continue;
-      if (h.crit && w.abil.dev) devs++; else wounds++;
-    }
-    // Salvar e infligir daño (miniatura a miniatura; el daño sobrante se pierde)
-    let models = t.N; let cur = t.W; let dmg = 0; let kills = 0; let unsaved = 0;
+    let models = t.N; let cur = t.W; let kills = 0;
     const lose = amount => {
       let lost = 0;
       for (let k = 0; k < amount; k++) if (!(t.FNP && d6() >= t.FNP)) lost++;
       const done = Math.min(lost, cur);
-      cur -= done; dmg += done;
+      cur -= done;
       if (cur <= 0) { kills++; models--; cur = t.W; }
+      return done;
     };
-    for (let i = 0; i < wounds && models > 0; i++) {
-      const r = d6();
-      if (r !== 1 && r >= saveNeed) continue;
-      unsaved++;
-      lose(D() + meltaAdd());
+    for (const P of prep) {
+      const w = P.w; const r = P.tot;
+      let n = 0;
+      for (let m = 0; m < w.models; m++) {
+        n += P.A();
+        if (P.rapid) n += P.rapid();
+        if (w.abil.blast) n += w.abil.blast * Math.floor(t.N / 5);
+      }
+      r.attacks += n;
+      let hits = 0; let auto = 0;
+      for (let i = 0; i < n; i++) {
+        if (w.abil.torrent) { hits++; continue; }
+        const roll = () => { const x = d6(); return { x, ok: x !== 1 && (x === 6 || x + P.hitMod >= P.need), crit: x === 6 }; };
+        let h = roll();
+        if (!h.ok && (o.rrHit === 'all' || (o.rrHit === 'ones' && h.x === 1))) h = roll();
+        if (!h.ok) continue;
+        if (h.crit && w.abil.lethal) auto++; else hits++;
+        if (h.crit && P.sus) hits += P.sus();
+      }
+      let wounds = auto; let devs = 0;
+      for (let i = 0; i < hits; i++) {
+        const roll = () => { const x = d6(); const crit = x >= P.critW; return { x, crit, ok: x !== 1 && (crit || x + P.woundMod >= P.wNeed) }; };
+        let h = roll();
+        if (!h.ok && (P.rrWound === 'all' || (P.rrWound === 'ones' && h.x === 1))) h = roll();
+        if (!h.ok) continue;
+        if (h.crit && w.abil.dev) devs++; else wounds++;
+      }
+      r.hits += hits + auto; r.wounds += wounds + devs;
+      for (let i = 0; i < wounds && models > 0; i++) {
+        const x = d6();
+        if (x !== 1 && x >= P.saveNeed) continue;
+        r.unsaved++;
+        r.dmg += lose(P.D() + P.melta());
+      }
+      for (let i = 0; i < devs && models > 0; i++) { r.unsaved++; r.dmg += lose(P.D() + P.melta()); }
     }
-    // Heridas devastadoras: mortales tras el daño normal, como máximo 1 miniatura por crítico
-    for (let i = 0; i < devs && models > 0; i++) { unsaved++; lose(D() + meltaAdd()); }
-    tot.hits += hits + auto; tot.wounds += wounds + devs; tot.unsaved += unsaved; tot.dmg += dmg; tot.kills += kills;
+    tot.kills += kills;
     if (models <= 0) tot.wipe++;
   }
   const f = v => v / iters;
-  return { hits: f(tot.hits), wounds: f(tot.wounds), unsaved: f(tot.unsaved), dmg: f(tot.dmg), kills: f(tot.kills), wipe: f(tot.wipe), need, wNeed, saveNeed, useInv };
+  const per = prep.map(P => ({ attacks: f(P.tot.attacks), hits: f(P.tot.hits), wounds: f(P.tot.wounds), unsaved: f(P.tot.unsaved), dmg: f(P.tot.dmg), need: P.need, wNeed: P.wNeed, saveNeed: P.saveNeed, useInv: P.useInv }));
+  for (const p of per) for (const k of ['attacks', 'hits', 'wounds', 'unsaved', 'dmg']) tot[k] += p[k];
+  return { per, attacks: tot.attacks, hits: tot.hits, wounds: tot.wounds, unsaved: tot.unsaved, dmg: tot.dmg, kills: f(tot.kills), wipe: f(tot.wipe) };
+}
+
+// Compatibilidad: una sola arma (usado por la tarea semanal de validación)
+export function simulate(w, o, iters = 6000) {
+  const r = simulateUnit([{ ...w, models: o.models || 1 }], o, iters);
+  return { ...r, ...r.per[0], kills: r.kills, wipe: r.wipe };
 }
 
 export const TARGETS = [

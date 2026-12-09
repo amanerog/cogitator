@@ -442,3 +442,17 @@ button.link { background: none; border: 0; color: var(--gold); font: inherit; fo
 .tu-w { font-size: 13px; margin-top: 4px; color: #d9d2c0; }
 .ul-item.acted { opacity: .5; }
 .ul-did { color: #bfe3c4; letter-spacing: 2px; }
+
+/* Calculadora por unidad */
+.cw-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; padding-right: 64px; }
+.cw-list { display: flex; flex-direction: column; gap: 6px; }
+.cw { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); opacity: .55; }
+.cw.on { opacity: 1; border-color: var(--gold-dim); }
+.cw-tog { flex: 0 0 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: #f0d98f; font-size: 18px; font-weight: 700; }
+.cw.on .cw-tog { background: rgba(201, 165, 74, .25); border-color: var(--gold); }
+.cw-body { flex: 1; min-width: 0; }
+.cw-name { font-weight: 600; }
+.cw-stats { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.cw-res { flex: 0 0 54px; text-align: right; }
+.cw-res b { display: block; font-size: 18px; color: #f0d98f; }
+.cw-res small { font-size: 10px; color: var(--muted); }

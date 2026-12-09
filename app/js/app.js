@@ -2,7 +2,7 @@ import { parseRoster, ROLE_ORDER, ruleFor, splitKeywords } from './parser.js';
 import { makeTranslator } from './translate.js';
 import { DISPOSITIONS, missionFor, missionInfo, dispName } from './missions.js';
 import { stratagemsFor, hasDetachmentStratagems } from './stratagems.js';
-import { simulate, weaponAbilities, TARGETS } from './calc.js';
+import { simulateUnit, weaponAbilities, TARGETS } from './calc.js';
 
 // ---------- Idioma ----------
 const LKEY = 'cogitator.lang';
@@ -55,13 +55,13 @@ const UI = {
     stratLog: 'Usadas en esta partida', used: (n, c) => `${n}: −${c} PM`,
     noDetStrat: d => `Aún no tengo las estratagemas de: ${d}. Pídeselas a Claude.`,
     stratNote: 'Resumen de las estratagemas básicas (reglamento de 11ª) y de tus destacamentos (Wahapedia). Ante la duda, manda el texto oficial.',
-    attacker: 'Atacante', target: 'Objetivo', cModels: 'Miniaturas con el arma', cModelsT: 'Miniaturas', cFnp: 'NPD',
-    cHalf: 'A media distancia', cStationary: 'Sin mover (Pesada)', cCharged: 'Ha cargado (Lanza)', cCover: 'Objetivo en cobertura',
+    attacker: 'Atacante', target: 'Objetivo', cModels: 'Miniaturas', cModelsT: 'Miniaturas', cFnp: 'NPD',
+    cLead: 'Con líder unido', cWeapons: 'Armas (toca ✓ para incluir)', cNoWeapons: 'Esta unidad no tiene armas de este tipo.', rAttacks: 'Ataques', cHalf: 'A media distancia', cStationary: 'Sin mover (Pesada)', cCharged: 'Ha cargado (Lanza)', cCover: 'Objetivo en cobertura',
     cHitMod: 'Mod. impactar', cWoundMod: 'Mod. herir', cRrHit: 'Repetir impactos', cRrWound: 'Repetir heridas',
     'rr.none': 'No', 'rr.ones': 'Los 1', 'rr.all': 'Fallos', cIsKw: k => `Objetivo es ${k}`,
     expected: 'Resultado medio', rHits: 'Impactos', rWounds: 'Heridas', rUnsaved: 'Sin salvar', rDmg: 'Daño', rKills: 'Bajas', rWipe: 'Aniquilar',
     auto: 'auto', noSave: 'sin salv.',
-    calcNote: 'Media de 6000 simulaciones con las reglas de 11ª: 1 siempre falla, críticos con 6, modificadores máx. ±1, la cobertura empeora la HP en 1, el daño sobrante se pierde. Detecta Fuego rápido, Área, Impactos sostenidos, Letales, Heridas devastadoras, Anti-X, Torrente, Acoplada, Lanza, Pesada, Fusión e Ignora cobertura.',
+    calcNote: 'Media de 4000 simulaciones de toda la unidad contra el mismo objetivo. Los perfiles alternativos (p. ej. sobrecarga) y las pistolas empiezan desactivados. Reglas de 11ª: 1 siempre falla, críticos con 6, modificadores máx. ±1, la cobertura empeora la HP en 1, el daño sobrante se pierde. Detecta Fuego rápido, Área, Impactos sostenidos, Letales, Heridas devastadoras, Anti-X, Torrente, Acoplada, Lanza, Pesada, Fusión e Ignora cobertura.',
     newGame: 'Nueva partida', confirmNew: 'Pulsa otra vez para reiniciar', gameReset: 'Partida reiniciada',
     deleted: 'Lista borrada', importedToast: 'Lista importada', noDesc: 'Sin descripción.', close: 'Cerrar',
     missing: n => `${n} elementos sin traducir (se muestran en inglés)`,
@@ -110,13 +110,13 @@ const UI = {
     stratLog: 'Used this game', used: (n, c) => `${n}: −${c} CP`,
     noDetStrat: d => `Stratagems not loaded yet for: ${d}.`,
     stratNote: 'Summary of the core stratagems (11th ed. rules) and your detachments (Wahapedia). When in doubt, the official text wins.',
-    attacker: 'Attacker', target: 'Target', cModels: 'Models with the weapon', cModelsT: 'Models', cFnp: 'FNP',
-    cHalf: 'Half range', cStationary: 'Stationary (Heavy)', cCharged: 'Charged (Lance)', cCover: 'Target in cover',
+    attacker: 'Attacker', target: 'Target', cModels: 'Models', cModelsT: 'Models', cFnp: 'FNP',
+    cLead: 'With attached leader', cWeapons: 'Weapons (tap ✓ to include)', cNoWeapons: 'This unit has no weapons of this kind.', rAttacks: 'Attacks', cHalf: 'Half range', cStationary: 'Stationary (Heavy)', cCharged: 'Charged (Lance)', cCover: 'Target in cover',
     cHitMod: 'Hit mod.', cWoundMod: 'Wound mod.', cRrHit: 'Re-roll hits', cRrWound: 'Re-roll wounds',
     'rr.none': 'No', 'rr.ones': '1s', 'rr.all': 'Fails', cIsKw: k => `Target is ${k}`,
     expected: 'Average result', rHits: 'Hits', rWounds: 'Wounds', rUnsaved: 'Unsaved', rDmg: 'Damage', rKills: 'Kills', rWipe: 'Wipe',
     auto: 'auto', noSave: 'no save',
-    calcNote: 'Average of 6000 simulations with 11th ed. rules: 1s always fail, crits on 6, modifiers capped at ±1, cover worsens BS by 1, excess damage is lost. Detects Rapid Fire, Blast, Sustained Hits, Lethal Hits, Devastating Wounds, Anti-X, Torrent, Twin-linked, Lance, Heavy, Melta and Ignores Cover.',
+    calcNote: 'Average of 4000 simulations of the whole unit against one target. Alternative profiles (e.g. supercharge) and pistols start unticked. 11th ed. rules: 1s always fail, crits on 6, modifiers capped at ±1, cover worsens BS by 1, excess damage is lost. Detects Rapid Fire, Blast, Sustained Hits, Lethal Hits, Devastating Wounds, Anti-X, Torrent, Twin-linked, Lance, Heavy, Melta and Ignores Cover.',
     newGame: 'New game', confirmNew: 'Tap again to reset', gameReset: 'Game reset',
     deleted: 'List deleted', importedToast: 'List imported', noDesc: 'No description.', close: 'Close',
     missing: n => `${n} untranslated items`, missingHelp: '',
@@ -712,56 +712,100 @@ function stratView(R, g) {
     <p class="note">${t('stratNote')}</p>`;
 }
 
-// ---------- Calculadora ----------
-const calc = { uid: '', wi: 'r0', models: 0, preset: 'marine', T: 4, Sv: 3, Inv: 0, W: 2, N: 5, FNP: 0, hitMod: 0, woundMod: 0, cover: false, half: false, charged: false, stationary: false, rrHit: 'none', rrWound: 'none', anti: {} };
-let calcResult = null;
-function calcWeapons(u) {
-  return [...u.ranged.map((w, i) => ({ w, id: 'r' + i, melee: false })), ...u.melee.map((w, i) => ({ w, id: 'm' + i, melee: true }))];
+// ---------- Calculadora (por unidad) ----------
+const calc = { uid: '', mode: 'shoot', lead: true, sel: null, focus: '', preset: 'marine', T: 4, Sv: 3, Inv: 0, W: 2, N: 5, FNP: 0, hitMod: 0, woundMod: 0, cover: false, half: false, charged: false, stationary: false, rrHit: 'none', rrWound: 'none', anti: {} };
+const baseName = n => n.split(' - ')[0].replace(/\s*\(.*\)$/, '').trim();
+// Armas de la unidad (y de su líder unido) para el modo elegido; índices alineados con el roster en inglés
+function calcEntries(R, E, u) {
+  const ids = calc.lead ? groupOf(R, u) : [u.id];
+  const out = [];
+  for (const id of ids) {
+    const ui = R.units.findIndex(x => x.id === id); if (ui < 0) continue;
+    const list = calc.mode === 'fight' ? 'melee' : 'ranged';
+    R.units[ui][list].forEach((w, i) => out.push({ key: `${id}|${i}`, unit: R.units[ui], w, we: E.units[ui][list][i] }));
+  }
+  return out;
+}
+function defaultSel(entries) {
+  const sel = {}; const seen = new Set();
+  const isPistol = e => /Pistol|Close-Quarters/i.test(e.we.stats.Keywords || '');
+  const hasNonPistol = id => entries.some(e => e.unit.id === id && !isPistol(e));
+  for (const e of entries) {
+    const g = e.unit.id + '|' + baseName(e.we.name);
+    const pistol = calc.mode === 'shoot' && isPistol(e) && hasNonPistol(e.unit.id);
+    const alt = seen.has(g); seen.add(g);
+    sel[e.key] = { on: !pistol && !alt, n: e.w.count || 1 };
+  }
+  if (calc.focus && sel[calc.focus]) { for (const k in sel) sel[k].on = false; sel[calc.focus].on = true; }
+  return sel;
 }
 function calcView(R) {
   const E = getRoster(R.id, 'en');
-  const units = R.units.filter(u => u.ranged.length || u.melee.length);
-  if (!units.find(u => u.id === calc.uid)) calc.uid = units[0]?.id || '';
-  const ui = R.units.findIndex(u => u.id === calc.uid);
-  const u = R.units[ui]; const ue = E.units[ui];
+  const units = R.units.filter(u => u.ranged.length || u.melee.length).filter(u => !u.leads.length || !calc.lead);
+  const all = R.units.filter(u => u.ranged.length || u.melee.length);
+  if (!all.find(u => u.id === calc.uid)) calc.uid = units[0]?.id || all[0]?.id || '';
+  const u = R.units.find(x => x.id === calc.uid);
   if (!u) return `<p class="muted">—</p>`;
-  const ws = calcWeapons(u); const wse = calcWeapons(ue);
-  let wi = ws.findIndex(x => x.id === calc.wi); if (wi < 0) { wi = 0; calc.wi = ws[0].id; }
-  const W = ws[wi]; const WE = wse[wi];
-  if (!calc.models) calc.models = W.w.count || 1;
-  const abil = weaponAbilities(WE.w.stats.Keywords);
-  const skill = parseInt(WE.w.stats[W.melee ? 'WS' : 'BS'], 10) || null;
-  const weapon = { A: WE.w.stats.A, skill, S: parseInt(WE.w.stats.S, 10) || 0, AP: parseInt(WE.w.stats.AP, 10) || 0, D: WE.w.stats.D, abil };
+  const entries = calcEntries(R, E, u);
+  if (!calc.sel || !entries.every(e => calc.sel[e.key])) { calc.sel = defaultSel(entries); calc.focus = ''; }
+  const active = entries.filter(e => calc.sel[e.key].on);
+  const abilAll = active.map(e => weaponAbilities(e.we.stats.Keywords));
+  const weapons = active.map((e, i) => ({
+    A: e.we.stats.A, skill: parseInt(e.we.stats[calc.mode === 'fight' ? 'WS' : 'BS'], 10) || null,
+    S: parseInt(e.we.stats.S, 10) || 0, AP: parseInt(e.we.stats.AP, 10) || 0, D: e.we.stats.D,
+    abil: abilAll[i], models: calc.sel[e.key].n,
+  }));
   const opts = { ...calc, target: { T: calc.T, Sv: calc.Sv, Inv: calc.Inv, W: calc.W, N: calc.N, FNP: calc.FNP } };
-  if (W.melee) { opts.cover = false; opts.half = false; opts.stationary = false; }
-  calcResult = simulate(weapon, opts);
-  const r = calcResult;
+  if (calc.mode === 'fight') { opts.cover = false; opts.half = false; opts.stationary = false; }
+  const r = simulateUnit(weapons, opts);
+  const any = k => abilAll.some(a => a[k] && (!Array.isArray(a[k]) || a[k].length));
+  const antiKws = [...new Set(abilAll.flatMap(a => a.anti.map(x => x.kw)))];
   const num = (k, label, min, max, fmt = v => v) => `
     <div class="cstep"><span>${label}</span><div class="stepper sm">
       <button data-c="${k}" data-d="-1" data-min="${min}" data-max="${max}">−</button><div class="val">${fmt(calc[k])}</div><button data-c="${k}" data-d="1" data-min="${min}" data-max="${max}">＋</button>
     </div></div>`;
   const tog = (k, label, show = true) => show ? `<button class="chip-btn ${calc[k] ? 'on' : ''}" data-ct="${k}">${label}</button>` : '';
   const rr = (k, label) => `<div class="cstep"><span>${label}</span><div class="chips">${['none', 'ones', 'all'].map(v => `<button class="chip-btn ${calc[k] === v ? 'on' : ''}" data-cr="${k}" data-v="${v}">${t('rr.' + v)}</button>`).join('')}</div></div>`;
-  const plus = v => (v ? v + '+' : '—');
+  const plus = v => (v && v < 7 ? v + '+' : '—');
   const pct = v => Math.round(v * 100) + '%';
   const f1 = v => (Math.round(v * 10) / 10).toLocaleString(lang);
+  const skillH = calc.mode === 'fight' ? t('wHead')[3] : t('wHead')[2];
+  const multiUnit = new Set(entries.map(e => e.unit.id)).size > 1;
+  let ai = 0;
+  const rows = entries.map(e => {
+    const s = calc.sel[e.key]; const p = s.on ? r.per[ai++] : null;
+    const st = e.w.stats;
+    return `<div class="cw ${s.on ? 'on' : ''}">
+      <button class="cw-tog" data-cw="${attr(e.key)}">${s.on ? '✓' : ''}</button>
+      <div class="cw-body">
+        <div class="cw-name">${esc(e.w.name)}${multiUnit ? ` <span class="muted">· ${esc(e.unit.label)}</span>` : ''}</div>
+        <div class="cw-stats">A ${esc(st.A)} · ${skillH} ${esc(st[calc.mode === 'fight' ? 'WS' : 'BS'])} · ${t('wHead')[4]} ${esc(st.S)} · ${t('wHead')[5]} ${esc(st.AP)} · D ${esc(st.D)}${st.Keywords && st.Keywords !== 'None' ? ` · <span class="muted">${esc(st.Keywords)}</span>` : ''}</div>
+      </div>
+      <div class="stepper sm"><button data-cn="${attr(e.key)}" data-d="-1">−</button><div class="val">${s.n}</div><button data-cn="${attr(e.key)}" data-d="1">＋</button></div>
+      <div class="cw-res">${p ? `<b>${f1(p.dmg)}</b><small>${t('rDmg')}</small>` : ''}</div>
+    </div>`;
+  }).join('');
   return `
     <div class="card calc">
       <div class="card-kicker">${t('attacker')}</div>
-      <select data-cs="uid">${units.map(x => `<option value="${attr(x.id)}" ${x.id === calc.uid ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select>
-      <select data-cs="wi">${ws.map(x => `<option value="${x.id}" ${x.id === calc.wi ? 'selected' : ''}>${x.melee ? '⚔' : '⌖'} ${esc(x.w.name)}${x.w.count > 1 ? ` (${x.w.count}×)` : ''}</option>`).join('')}</select>
-      <div class="wline">A ${esc(W.w.stats.A)} · ${W.melee ? t('wHead')[3] : t('wHead')[2]} ${esc(W.w.stats[W.melee ? 'WS' : 'BS'])} · ${t('wHead')[4]} ${esc(W.w.stats.S)} · ${t('wHead')[5]} ${esc(W.w.stats.AP)} · D ${esc(W.w.stats.D)}${W.w.stats.Keywords ? ` · <span class="muted">${esc(W.w.stats.Keywords)}</span>` : ''}</div>
-      ${num('models', t('cModels'), 1, 99)}
+      <select data-cs="uid">${all.map(x => `<option value="${attr(x.id)}" ${x.id === calc.uid ? 'selected' : ''}>${esc(x.label)}${x.ledBy.length && calc.lead ? ' + ' + esc(x.ledBy.map(id => R.units.find(y => y.id === id)?.label).join(', ')) : ''}</option>`).join('')}</select>
       <div class="chips">
-        ${tog('half', t('cHalf'), !W.melee && (abil.rapid || abil.melta))}
-        ${tog('stationary', t('cStationary'), !W.melee && abil.heavy)}
-        ${tog('charged', t('cCharged'), abil.lance)}
-        ${tog('cover', t('cCover'), !W.melee)}
+        <button class="chip-btn ${calc.mode === 'shoot' ? 'on' : ''}" data-cm="shoot">⌖ ${t('ph.shoot')}</button>
+        <button class="chip-btn ${calc.mode === 'fight' ? 'on' : ''}" data-cm="fight">⚔ ${t('ph.fight')}</button>
+        ${u.ledBy.length || u.leads.length ? tog('lead', t('cLead')) : ''}
+      </div>
+      <div class="cw-head"><span>${t('cWeapons')}</span><span>${t('cModels')}</span></div>
+      <div class="cw-list">${rows || `<p class="muted">${t('cNoWeapons')}</p>`}</div>
+      <div class="chips">
+        ${tog('half', t('cHalf'), calc.mode === 'shoot' && (any('rapid') || any('melta')))}
+        ${tog('stationary', t('cStationary'), calc.mode === 'shoot' && any('heavy'))}
+        ${tog('charged', t('cCharged'), any('lance'))}
+        ${tog('cover', t('cCover'), calc.mode === 'shoot')}
       </div>
       ${num('hitMod', t('cHitMod'), -1, 1, v => (v > 0 ? '+' + v : v))}
       ${num('woundMod', t('cWoundMod'), -1, 1, v => (v > 0 ? '+' + v : v))}
       ${rr('rrHit', t('cRrHit'))}
-      ${abil.twin ? '' : rr('rrWound', t('cRrWound'))}
+      ${rr('rrWound', t('cRrWound'))}
     </div>
     <div class="card calc">
       <div class="card-kicker">${t('target')}</div>
@@ -770,17 +814,17 @@ function calcView(R) {
         ${num('T', t('sHead')[1], 1, 20)}${num('Sv', t('sHead')[2], 2, 7, plus)}${num('Inv', t('sHead')[6], 0, 6, plus)}
         ${num('W', t('sHead')[3], 1, 40)}${num('N', t('cModelsT'), 1, 40)}${num('FNP', t('cFnp'), 0, 6, plus)}
       </div>
-      ${abil.anti.length ? `<div class="chips">${abil.anti.map(a => `<button class="chip-btn ${calc.anti[a.kw] ? 'on' : ''}" data-ca="${attr(a.kw)}">${t('cIsKw', a.kw)}</button>`).join('')}</div>` : ''}
+      ${antiKws.length ? `<div class="chips">${antiKws.map(kw => `<button class="chip-btn ${calc.anti[kw] ? 'on' : ''}" data-ca="${attr(kw)}">${t('cIsKw', kw)}</button>`).join('')}</div>` : ''}
     </div>
     <div class="card calc res">
-      <div class="card-kicker">${t('expected')}</div>
+      <div class="card-kicker">${t('expected')} · ${esc(u.label)}</div>
       <div class="res-grid">
-        <div><span>${t('rHits')}</span><b>${f1(r.hits)}</b><small>${abil.torrent ? t('auto') : plus(r.need)}</small></div>
-        <div><span>${t('rWounds')}</span><b>${f1(r.wounds)}</b><small>${plus(r.wNeed)}</small></div>
-        <div><span>${t('rUnsaved')}</span><b>${f1(r.unsaved)}</b><small>${r.saveNeed > 6 ? t('noSave') : plus(r.saveNeed) + (r.useInv ? ' INV' : '')}</small></div>
+        <div><span>${t('rAttacks')}</span><b>${f1(r.attacks)}</b></div>
+        <div><span>${t('rHits')}</span><b>${f1(r.hits)}</b></div>
+        <div><span>${t('rWounds')}</span><b>${f1(r.wounds)}</b></div>
+        <div><span>${t('rUnsaved')}</span><b>${f1(r.unsaved)}</b></div>
         <div><span>${t('rDmg')}</span><b>${f1(r.dmg)}</b></div>
-        <div><span>${t('rKills')}</span><b>${f1(r.kills)}</b><small>/ ${calc.N}</small></div>
-        <div><span>${t('rWipe')}</span><b>${pct(r.wipe)}</b></div>
+        <div><span>${t('rKills')}</span><b>${f1(r.kills)}</b><small>/ ${calc.N} · ${t('rWipe')} ${pct(r.wipe)}</small></div>
       </div>
       <p class="note">${t('calcNote')}</p>
     </div>`;
@@ -799,7 +843,7 @@ function closeSheet() { $('#sheet').hidden = true; }
 let pendingDelete = null;
 
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-close],[data-rule],[data-act-ph],[data-phase],[data-disp],[data-sf],[data-c],[data-ct],[data-cr],[data-cp],[data-ca],[data-calc],[data-del],[data-act],[data-lang],[data-nav]');
+  const el = e.target.closest('[data-close],[data-rule],[data-act-ph],[data-phase],[data-disp],[data-sf],[data-c],[data-ct],[data-cr],[data-cp],[data-ca],[data-cw],[data-cn],[data-cm],[data-calc],[data-del],[data-act],[data-lang],[data-nav]');
   if (!el) return;
   const rt = route();
 
@@ -841,7 +885,7 @@ document.addEventListener('click', e => {
     if (['T', 'Sv', 'Inv', 'W', 'N', 'FNP'].includes(k)) calc.preset = '';
     return render();
   }
-  if (el.dataset.ct) { calc[el.dataset.ct] = !calc[el.dataset.ct]; return render(); }
+  if (el.dataset.ct) { calc[el.dataset.ct] = !calc[el.dataset.ct]; if (el.dataset.ct === 'lead') calc.sel = null; return render(); }
   if (el.dataset.cr) { calc[el.dataset.cr] = el.dataset.v; return render(); }
   if (el.dataset.ca) { calc.anti[el.dataset.ca] = !calc.anti[el.dataset.ca]; return render(); }
   if (el.dataset.cp) {
@@ -850,10 +894,16 @@ document.addEventListener('click', e => {
     calc.anti = Object.fromEntries(p.kw.map(k => [k, true]));
     return render();
   }
+  if (el.dataset.cw) { calc.sel[el.dataset.cw].on = !calc.sel[el.dataset.cw].on; return render(); }
+  if (el.dataset.cn) { const x = calc.sel[el.dataset.cn]; x.n = Math.max(1, x.n + +el.dataset.d); x.on = true; return render(); }
+  if (el.dataset.cm) { calc.mode = el.dataset.cm; calc.sel = null; return render(); }
   if (el.dataset.calc) {
     e.stopPropagation();
+    // Desde una ficha: esa unidad, en el modo del arma, con solo esa arma marcada
     const [uid, wi] = el.dataset.calc.split('|');
-    Object.assign(calc, { uid, wi, models: 0 });
+    const R = getRoster(rt.rid); const u = R.units.find(x => x.id === uid);
+    const owner = calc.lead && u.leads.length ? R.units.find(x => x.id === u.leads[0]) || u : u;
+    Object.assign(calc, { uid: owner.id, mode: wi[0] === 'm' ? 'fight' : 'shoot', sel: null, focus: `${uid}|${wi.slice(1)}` });
     return go(`#/r/${encodeURIComponent(rt.rid)}/game/calc`);
   }
 
@@ -890,8 +940,7 @@ document.addEventListener('change', e => {
   const el = e.target;
   if (el.matches('[data-cs]')) {
     calc[el.dataset.cs] = el.value;
-    if (el.dataset.cs === 'uid') calc.wi = '';
-    calc.models = 0;
+    calc.sel = null;
     return render();
   }
 });
