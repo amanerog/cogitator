@@ -60,12 +60,12 @@ const UI = {
     noDetStrat: d => `Aún no tengo las estratagemas de: ${d}. Pídeselas a Claude.`,
     stratNote: 'Resumen de las estratagemas básicas (reglamento de 11ª) y de tus destacamentos (Wahapedia). Ante la duda, manda el texto oficial.',
     attacker: 'Atacante', target: 'Objetivo', cModels: 'Miniaturas', cModelsT: 'Miniaturas', cFnp: 'NPD',
-    cLead: 'Con líder unido', cWeapons: 'Armas (toca ✓ para incluir)', cNoWeapons: 'Esta unidad no tiene armas de este tipo.', rAttacks: 'Ataques', cHalf: 'A media distancia', cStationary: 'Sin mover (Pesada)', cCharged: 'Ha cargado (Lanza)', cCover: 'Objetivo en cobertura',
+    cLead: 'Con líder unido', cWeapons: 'Armas (toca ✓ para incluir)', cNoWeapons: 'Esta unidad no tiene armas de este tipo.', rAttacks: 'Ataques', rDmgSolo: 'daño solo', cHalf: 'A media distancia', cStationary: 'Sin mover (Pesada)', cCharged: 'Ha cargado (Lanza)', cCover: 'Objetivo en cobertura',
     cHitMod: 'Mod. impactar', cWoundMod: 'Mod. herir', cRrHit: 'Repetir impactos', cRrWound: 'Repetir heridas',
     'rr.none': 'No', 'rr.ones': 'Los 1', 'rr.all': 'Fallos', cIsKw: k => `Objetivo es ${k}`,
     expected: 'Resultado medio', rHits: 'Impactos', rWounds: 'Heridas', rUnsaved: 'Sin salvar', rDmg: 'Daño', rKills: 'Bajas', rWipe: 'Aniquilar',
     auto: 'auto', noSave: 'sin salv.',
-    calcNote: 'Media de 4000 simulaciones de toda la unidad contra el mismo objetivo. Los perfiles alternativos (p. ej. sobrecarga) y las pistolas empiezan desactivados. Reglas de 11ª: 1 siempre falla, críticos con 6, modificadores máx. ±1, la cobertura empeora la HP en 1, el daño sobrante se pierde. Detecta Fuego rápido, Área, Impactos sostenidos, Letales, Heridas devastadoras, Anti-X, Torrente, Acoplada, Lanza, Pesada, Fusión e Ignora cobertura.',
+    calcNote: 'Media de 4000 simulaciones de toda la unidad contra el mismo objetivo (el daño sobrante se pierde, así que el total puede ser menor que la suma por arma; la cifra de cada arma es disparando sola). Los perfiles alternativos (p. ej. sobrecarga) y las pistolas empiezan desactivados. Reglas de 11ª: 1 siempre falla, críticos con 6, modificadores máx. ±1, la cobertura empeora la HP en 1, el daño sobrante se pierde. Detecta Fuego rápido, Área, Impactos sostenidos, Letales, Heridas devastadoras, Anti-X, Torrente, Acoplada, Lanza, Pesada, Fusión e Ignora cobertura.',
     newGame: 'Nueva partida', confirmNew: 'Pulsa otra vez para reiniciar', gameReset: 'Partida reiniciada',
     deleted: 'Lista borrada', importedToast: 'Lista importada', noDesc: 'Sin descripción.', close: 'Cerrar',
     missing: n => `${n} elementos sin traducir (se muestran en inglés)`,
@@ -119,12 +119,12 @@ const UI = {
     noDetStrat: d => `Stratagems not loaded yet for: ${d}.`,
     stratNote: 'Summary of the core stratagems (11th ed. rules) and your detachments (Wahapedia). When in doubt, the official text wins.',
     attacker: 'Attacker', target: 'Target', cModels: 'Models', cModelsT: 'Models', cFnp: 'FNP',
-    cLead: 'With attached leader', cWeapons: 'Weapons (tap ✓ to include)', cNoWeapons: 'This unit has no weapons of this kind.', rAttacks: 'Attacks', cHalf: 'Half range', cStationary: 'Stationary (Heavy)', cCharged: 'Charged (Lance)', cCover: 'Target in cover',
+    cLead: 'With attached leader', cWeapons: 'Weapons (tap ✓ to include)', cNoWeapons: 'This unit has no weapons of this kind.', rAttacks: 'Attacks', rDmgSolo: 'dmg alone', cHalf: 'Half range', cStationary: 'Stationary (Heavy)', cCharged: 'Charged (Lance)', cCover: 'Target in cover',
     cHitMod: 'Hit mod.', cWoundMod: 'Wound mod.', cRrHit: 'Re-roll hits', cRrWound: 'Re-roll wounds',
     'rr.none': 'No', 'rr.ones': '1s', 'rr.all': 'Fails', cIsKw: k => `Target is ${k}`,
     expected: 'Average result', rHits: 'Hits', rWounds: 'Wounds', rUnsaved: 'Unsaved', rDmg: 'Damage', rKills: 'Kills', rWipe: 'Wipe',
     auto: 'auto', noSave: 'no save',
-    calcNote: 'Average of 4000 simulations of the whole unit against one target. Alternative profiles (e.g. supercharge) and pistols start unticked. 11th ed. rules: 1s always fail, crits on 6, modifiers capped at ±1, cover worsens BS by 1, excess damage is lost. Detects Rapid Fire, Blast, Sustained Hits, Lethal Hits, Devastating Wounds, Anti-X, Torrent, Twin-linked, Lance, Heavy, Melta and Ignores Cover.',
+    calcNote: 'Average of 4000 simulations of the whole unit against one target (excess damage is lost, so the total can be below the sum of the per-weapon figures, which are for each weapon firing alone). Alternative profiles (e.g. supercharge) and pistols start unticked. 11th ed. rules: 1s always fail, crits on 6, modifiers capped at ±1, cover worsens BS by 1, excess damage is lost. Detects Rapid Fire, Blast, Sustained Hits, Lethal Hits, Devastating Wounds, Anti-X, Torrent, Twin-linked, Lance, Heavy, Melta and Ignores Cover.',
     newGame: 'New game', confirmNew: 'Tap again to reset', gameReset: 'Game reset',
     deleted: 'List deleted', importedToast: 'List imported', noDesc: 'No description.', close: 'Close',
     missing: n => `${n} untranslated items`, missingHelp: '',
@@ -800,6 +800,8 @@ function calcView(R) {
   const opts = { ...calc, target: { T: calc.T, Sv: calc.Sv, Inv: calc.Inv, W: calc.W, N: calc.N, FNP: calc.FNP } };
   if (calc.mode === 'fight') { opts.cover = false; opts.half = false; opts.stationary = false; }
   const r = simulateUnit(weapons, opts);
+  // Cifra por arma: esa arma sola contra el objetivo intacto (en conjunto, el orden y el daño sobrante la falsearían)
+  const solo = weapons.map(w => simulateUnit([w], opts, 2000));
   const any = k => abilAll.some(a => a[k] && (!Array.isArray(a[k]) || a[k].length));
   const antiKws = [...new Set(abilAll.flatMap(a => a.anti.map(x => x.kw)))];
   const num = (k, label, min, max, fmt = v => v) => `
@@ -815,7 +817,7 @@ function calcView(R) {
   const multiUnit = new Set(entries.map(e => e.unit.id)).size > 1;
   let ai = 0;
   const rows = entries.map(e => {
-    const s = calc.sel[e.key]; const p = s.on ? r.per[ai++] : null;
+    const s = calc.sel[e.key]; const p = s.on ? solo[ai++] : null;
     const st = e.w.stats;
     return `<div class="cw ${s.on ? 'on' : ''}">
       <button class="cw-tog" data-cw="${attr(e.key)}">${s.on ? '✓' : ''}</button>
@@ -824,7 +826,7 @@ function calcView(R) {
         <div class="cw-stats">A ${esc(st.A)} · ${skillH} ${esc(st[calc.mode === 'fight' ? 'WS' : 'BS'])} · ${t('wHead')[4]} ${esc(st.S)} · ${t('wHead')[5]} ${esc(st.AP)} · D ${esc(st.D)}${st.Keywords && st.Keywords !== 'None' ? ` · <span class="muted">${esc(st.Keywords)}</span>` : ''}</div>
       </div>
       <div class="stepper sm"><button data-cn="${attr(e.key)}" data-d="-1">−</button><div class="val">${s.n}</div><button data-cn="${attr(e.key)}" data-d="1">＋</button></div>
-      <div class="cw-res">${p ? `<b>${f1(p.dmg)}</b><small>${t('rDmg')}</small>` : ''}</div>
+      <div class="cw-res">${p ? `<b>${f1(p.dmg)}</b><small>${t('rDmgSolo')}</small>` : ''}</div>
     </div>`;
   }).join('');
   return `
