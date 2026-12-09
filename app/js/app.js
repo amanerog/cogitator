@@ -1,6 +1,6 @@
 import { parseRoster, ROLE_ORDER, ruleFor, splitKeywords } from './parser.js';
 import { makeTranslator } from './translate.js';
-import { DISPOSITIONS, missionFor, missionInfo, dispName } from './missions.js';
+import { DISPOSITIONS, missionFor, missionInfo, dispName, SECONDARIES, FIXABLE, secondaryInfo } from './missions.js';
 import { stratagemsFor, hasDetachmentStratagems } from './stratagems.js';
 import { simulateUnit, weaponAbilities, TARGETS } from './calc.js';
 
@@ -37,6 +37,10 @@ const UI = {
     primary: 'Misión primaria', myDisp: 'Tu disposición', oppDisp: 'Disposición del rival', pickOpp: 'Elige la disposición del rival para ver tu misión.',
     youPlay: 'Tú juegas', oppPlays: 'El rival juega', matrix: 'Tus misiones posibles', vsOpp: 'Rival →',
     fromDet: 'de tus destacamentos', capNote: 'VP según las cartas de gdmissions.app; textos resumidos.', actLabel: 'Acción',
+    fixedOk: 'Fija/Táctica', markActive: 'Marcar activa', activeLbl: 'Activa', activeNow: 'Tus secundarias activas',
+    secHint: 'Marca con ☆ las cartas que tengas activas para tenerlas aquí arriba.', allCards: n => `Las ${n} cartas`, fixedList: 'Cartas que pueden jugarse como fijas',
+    tacticalNote: 'Tácticas: al inicio de tu fase de Mando robas hasta tener 2; al cumplirlas se descartan. Al final de tu turno puedes descartar activas por +1 PM. Una vez por partida puedes pagar 1 PM para cambiar una.',
+    fixedNote: 'Fijas: eliges 2 al empezar y están activas toda la partida (máx. 20 VP por carta). Solo estas 4 cartas tienen versión fija.',
     gTurn: 'Turno', gMission: 'Misión', 'done.move': 'Movido', 'done.shoot': 'Disparado', 'done.charge': 'Cargado', 'done.fight': 'Combatido',
     'left.move': (a, b) => `Quedan por mover: ${a} de ${b}`, 'left.shoot': (a, b) => `Quedan por disparar: ${a} de ${b}`,
     'left.charge': (a, b) => `Quedan por cargar: ${a} de ${b}`, 'left.fight': (a, b) => `Quedan por combatir: ${a} de ${b}`,
@@ -92,6 +96,10 @@ const UI = {
     primary: 'Primary mission', myDisp: 'Your disposition', oppDisp: "Opponent's disposition", pickOpp: "Pick the opponent's disposition to see your mission.",
     youPlay: 'You play', oppPlays: 'Opponent plays', matrix: 'Your possible missions', vsOpp: 'Opponent →',
     fromDet: 'from your detachments', capNote: 'VP from the gdmissions.app cards; texts summarised.', actLabel: 'Action',
+    fixedOk: 'Fixed/Tactical', markActive: 'Mark active', activeLbl: 'Active', activeNow: 'Your active secondaries',
+    secHint: 'Tap ☆ on the cards you have active to pin them here.', allCards: n => `All ${n} cards`, fixedList: 'Cards that can be played as fixed',
+    tacticalNote: 'Tactical: at the start of your Command phase draw up to 2; achieved cards are discarded. At the end of your turn you can discard active cards for +1 CP. Once per battle you can pay 1 CP to swap one.',
+    fixedNote: 'Fixed: pick 2 at the start; they stay active all game (max 20 VP per card). Only these 4 cards have a fixed version.',
     gTurn: 'Turn', gMission: 'Mission', 'done.move': 'Moved', 'done.shoot': 'Shot', 'done.charge': 'Charged', 'done.fight': 'Fought',
     'left.move': (a, b) => `Left to move: ${a} of ${b}`, 'left.shoot': (a, b) => `Left to shoot: ${a} of ${b}`,
     'left.charge': (a, b) => `Left to charge: ${a} of ${b}`, 'left.fight': (a, b) => `Left to fight: ${a} of ${b}`,
@@ -229,7 +237,7 @@ function getGame(rid) {
   try { g = JSON.parse(localStorage.getItem(GKEY + rid)) || newGame(); } catch { g = newGame(); }
   return g;
 }
-function newGame(old = {}) { return { acted: {}, phase: old.phase || 'shoot', myDisp: old.myDisp, oppDisp: old.oppDisp }; }
+function newGame(old = {}) { return { acted: {}, phase: old.phase || 'shoot', myDisp: old.myDisp, oppDisp: old.oppDisp, secMode: old.secMode }; }
 function saveGame(rid, g) { localStorage.setItem(GKEY + rid, JSON.stringify(g)); }
 
 function route() {
@@ -597,7 +605,7 @@ function gameView(R, g, sub) {
   let body;
   if (sub === 'strat') body = stratView(R, g);
   else if (sub === 'calc') body = calcView(R);
-  else if (sub === 'mission') body = primaryBlock(R, g);
+  else if (sub === 'mission') body = `<div class="card-kicker sec">${t('primary')}</div>` + primaryBlock(R, g) + secondaryRef(g);
   else body = turnView(R, g);
   return `<div class="page"><h1 class="page-title">${t('tabGame')}</h1>${nav}${body}</div>`;
 }
@@ -676,6 +684,40 @@ function primaryBlock(R, g) {
         </table></div>
       </details>
       <p class="note">${t('capNote')}</p>
+    </div>`;
+}
+
+
+// ---------- Misiones secundarias (consulta) ----------
+function secondaryRef(g) {
+  const mode = g.secMode === 'F' ? 'F' : 'T';
+  const active = (g.secActive || []).filter(k => SECONDARIES[k] && (mode === 'T' || FIXABLE.includes(k)));
+  const keys = Object.keys(SECONDARIES).sort((a, b) => secondaryInfo(a, lang, mode).name.localeCompare(secondaryInfo(b, lang, mode).name, lang));
+  const card = (k, open) => {
+    const s = secondaryInfo(k, lang, mode);
+    const on = active.includes(k);
+    return `<details class="mission sec-ref ${on ? 'active' : ''}" ${open ? 'open' : ''}>
+      <summary>
+        <b>${esc(s.name)}</b>${lang !== 'en' ? `<small>${esc(k)}</small>` : ''}${FIXABLE.includes(k) ? `<span class="tag">${t('fixedOk')}</span>` : ''}
+        <button class="pin ${on ? 'on' : ''}" data-secpin="${attr(k)}">${on ? '★ ' + t('activeLbl') : '☆ ' + t('markActive')}</button>
+      </summary>
+      ${s.drawn ? `<p class="m-pre"><b>${t('whenDrawn')}:</b> ${esc(s.drawn)}</p>` : ''}
+      ${s.pre ? `<p class="m-pre">${esc(s.pre)}</p>` : ''}
+      ${s.blocks.map(b => `<div class="m-when">${esc(b.when)}${b.max ? ` · ${t('max')} ${b.max} VP` : ''}</div>${b.rows.map(r => `<div class="m-row"><span class="vp">${esc(r.vp)}<small>VP</small></span><span>${esc(r.text)}</span></div>`).join('')}`).join('')}
+      ${s.action ? `<div class="m-act"><b>${t('actLabel')}: ${esc(s.action.name)}</b><span>${esc(s.action.text)}</span></div>` : ''}
+    </details>`;
+  };
+  return `
+    <div class="card-kicker sec">${t('secondary')}</div>
+    <div class="card primary">
+      <div class="chips">
+        <button class="chip-btn ${mode === 'T' ? 'on' : ''}" data-secmode="T">${t('tactical')}</button>
+        <button class="chip-btn ${mode === 'F' ? 'on' : ''}" data-secmode="F">${t('fixed')}</button>
+      </div>
+      ${active.length ? `<div class="card-kicker">${t('activeNow')}</div>${active.map(k => card(k, true)).join('')}` : `<p class="muted">${t('secHint')}</p>`}
+      <div class="card-kicker sec-all">${mode === 'F' ? t('fixedList') : t('allCards', keys.length)}</div>
+      ${(mode === 'F' ? FIXABLE : keys).filter(k => !active.includes(k)).map(k => card(k, false)).join('')}
+      <p class="note">${mode === 'F' ? t('fixedNote') : t('tacticalNote')}</p>
     </div>`;
 }
 
@@ -843,7 +885,7 @@ function closeSheet() { $('#sheet').hidden = true; }
 let pendingDelete = null;
 
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-close],[data-rule],[data-act-ph],[data-phase],[data-disp],[data-sf],[data-c],[data-ct],[data-cr],[data-cp],[data-ca],[data-cw],[data-cn],[data-cm],[data-calc],[data-del],[data-act],[data-lang],[data-nav]');
+  const el = e.target.closest('[data-close],[data-rule],[data-act-ph],[data-phase],[data-disp],[data-sf],[data-secpin],[data-secmode],[data-c],[data-ct],[data-cr],[data-cp],[data-ca],[data-cw],[data-cn],[data-cm],[data-calc],[data-del],[data-act],[data-lang],[data-nav]');
   if (!el) return;
   const rt = route();
 
@@ -870,6 +912,14 @@ document.addEventListener('click', e => {
 
   if (el.dataset.phase) {
     const R = getRoster(rt.rid); const g = getGame(R.id); g.phase = el.dataset.phase; saveGame(R.id, g); return render();
+  }
+
+  if (el.dataset.secpin || el.dataset.secmode) {
+    e.preventDefault(); e.stopPropagation();
+    const g = getGame(rt.rid);
+    if (el.dataset.secmode) g.secMode = el.dataset.secmode;
+    else { const k = el.dataset.secpin; const a = new Set(g.secActive || []); a.has(k) ? a.delete(k) : a.add(k); g.secActive = [...a]; }
+    saveGame(rt.rid, g); return render();
   }
 
   if (el.dataset.sf) {

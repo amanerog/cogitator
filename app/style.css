@@ -456,3 +456,13 @@ button.link { background: none; border: 0; color: var(--gold); font: inherit; fo
 .cw-res { flex: 0 0 54px; text-align: right; }
 .cw-res b { display: block; font-size: 18px; color: #f0d98f; }
 .cw-res small { font-size: 10px; color: var(--muted); }
+
+/* Secundarias (consulta) */
+.sec-ref summary { align-items: center; }
+.sec-ref summary b { font-size: 16px; }
+.sec-ref summary .tag { font-size: 10px; }
+.sec-ref .pin { margin-left: auto; border: 1px solid var(--line); background: var(--panel2); color: var(--muted); border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 13px; white-space: nowrap; }
+.sec-ref .pin.on { border-color: var(--gold); color: #f0d98f; background: rgba(201, 165, 74, .18); }
+.sec-ref summary::after { margin-left: 8px; }
+.sec-ref.active { border-left: 3px solid var(--gold); padding-left: 10px; }
+.card-kicker.sec-all { margin-top: 16px; }
