@@ -17,7 +17,7 @@ const UI = {
   es: {
     myLists: 'Mis listas', import: '＋ Importar lista', importBtn: 'Importar lista', units: 'unidades', del: 'Borrar', sure: '¿Seguro?',
     emptyTitle: 'Aún no hay listas',
-    emptyHelp: 'En <b>New Recruit</b> abre tu lista → <b>Export</b> → <b>JSON</b> y guárdala en Archivos.<br>Después pulsa <b>Importar lista</b> y selecciónala.',
+    emptyHelp: 'En <b>New Recruit</b> abre tu lista → <b>Export</b> → <b>JSON</b> y guárdala en Archivos.<br>Después pulsa <b>Importar lista</b> y selecciónala, o cópiala y pulsa <b>Pegar JSON</b>.',
     foot: 'Los datos se guardan solo en este dispositivo.',
     tabArmy: 'Ejército', tabRules: 'Reglas', tabGame: 'Partida', back: '‹ Unidades', armySummary: 'Resumen del ejército',
     models: 'miniaturas', leadsShort: 'lidera a', wlTag: 'SG',
@@ -67,7 +67,7 @@ const UI = {
     auto: 'auto', noSave: 'sin salv.',
     calcNote: 'Media de 4000 simulaciones de toda la unidad contra el mismo objetivo (el daño sobrante se pierde, así que el total puede ser menor que la suma por arma; la cifra de cada arma es disparando sola). Los perfiles alternativos (p. ej. sobrecarga) y las pistolas empiezan desactivados. Reglas de 11ª: 1 siempre falla, críticos con 6, modificadores máx. ±1, la cobertura empeora la HP en 1, el daño sobrante se pierde. Detecta Fuego rápido, Área, Impactos sostenidos, Letales, Heridas devastadoras, Anti-X, Torrente, Acoplada, Lanza, Pesada, Fusión e Ignora cobertura.',
     newGame: 'Nueva partida', confirmNew: 'Pulsa otra vez para reiniciar', gameReset: 'Partida reiniciada',
-    deleted: 'Lista borrada', importedToast: 'Lista importada', noDesc: 'Sin descripción.', close: 'Cerrar',
+    paste: '📋 Pegar JSON', pasteTitle: 'Pegar lista', pasteHelp: 'Copia el JSON de tu lista (desde New Recruit o desde el archivo exportado), mantén pulsado en la caja y elige «Pegar».', pasteEmpty: 'No hay nada que importar', deleted: 'Lista borrada', importedToast: 'Lista importada', noDesc: 'Sin descripción.', close: 'Cerrar',
     missing: n => `${n} elementos sin traducir (se muestran en inglés)`,
     missingHelp: 'Pásale esta lista a Claude para ampliar el diccionario:',
     badJson: 'El archivo no es un JSON válido. En New Recruit exporta la lista como JSON.',
@@ -76,7 +76,7 @@ const UI = {
   en: {
     myLists: 'My lists', import: '＋ Import list', importBtn: 'Import list', units: 'units', del: 'Delete', sure: 'Sure?',
     emptyTitle: 'No lists yet',
-    emptyHelp: 'In <b>New Recruit</b> open your list → <b>Export</b> → <b>JSON</b> and save it to Files.<br>Then tap <b>Import list</b> and pick it.',
+    emptyHelp: 'In <b>New Recruit</b> open your list → <b>Export</b> → <b>JSON</b> and save it to Files.<br>Then tap <b>Import list</b> and pick it, or copy it and tap <b>Paste JSON</b>.',
     foot: 'Data is stored only on this device.',
     tabArmy: 'Army', tabRules: 'Rules', tabGame: 'Game', back: '‹ Units', armySummary: 'Army overview',
     models: 'models', leadsShort: 'leads', wlTag: 'WL',
@@ -126,7 +126,7 @@ const UI = {
     auto: 'auto', noSave: 'no save',
     calcNote: 'Average of 4000 simulations of the whole unit against one target (excess damage is lost, so the total can be below the sum of the per-weapon figures, which are for each weapon firing alone). Alternative profiles (e.g. supercharge) and pistols start unticked. 11th ed. rules: 1s always fail, crits on 6, modifiers capped at ±1, cover worsens BS by 1, excess damage is lost. Detects Rapid Fire, Blast, Sustained Hits, Lethal Hits, Devastating Wounds, Anti-X, Torrent, Twin-linked, Lance, Heavy, Melta and Ignores Cover.',
     newGame: 'New game', confirmNew: 'Tap again to reset', gameReset: 'Game reset',
-    deleted: 'List deleted', importedToast: 'List imported', noDesc: 'No description.', close: 'Close',
+    paste: '📋 Paste JSON', pasteTitle: 'Paste list', pasteHelp: 'Copy your list JSON (from New Recruit or the exported file), long-press the box and choose “Paste”.', pasteEmpty: 'Nothing to import', deleted: 'List deleted', importedToast: 'List imported', noDesc: 'No description.', close: 'Close',
     missing: n => `${n} untranslated items`, missingHelp: '',
     badJson: 'The file is not valid JSON. Export the list from New Recruit as JSON.',
     noSpace: 'No space left to store more lists. Delete one.', readErr: 'Could not read the list: ',
@@ -297,6 +297,7 @@ function homeView() {
         </div>
         <div class="home-actions">
           ${langSwitch()}
+          <button class="btn" data-act="paste">${t('paste')}</button>
           <button class="btn primary" data-act="import">${t('import')}</button>
         </div>
       </header>
@@ -305,7 +306,10 @@ function homeView() {
           <div class="empty-icon">⚜</div>
           <h2>${t('emptyTitle')}</h2>
           <p>${t('emptyHelp')}</p>
-          <button class="btn primary" data-act="import">${t('importBtn')}</button>
+          <div class="empty-actions">
+            <button class="btn primary" data-act="import">${t('importBtn')}</button>
+            <button class="btn" data-act="paste">${t('paste')}</button>
+          </div>
         </div>`}
       <footer class="home-foot">${t('foot')}</footer>
     </div>`;
@@ -977,6 +981,8 @@ document.addEventListener('click', e => {
   }
 
   if (el.dataset.act === 'import') return $('#file').click();
+  if (el.dataset.act === 'paste') return pasteFromClipboard();
+  if (el.dataset.act === 'pasteimport') return importPasted($('#paste-box').value);
 
   if (el.dataset.act === 'newturn') {
     const g = getGame(rt.rid); g.acted = {}; saveGame(rt.rid, g); toast(t('turnReset')); return render();
@@ -1022,6 +1028,32 @@ $('#file').addEventListener('change', async e => {
     toast(err.message, 5000);
   }
 });
+
+// Importar pegando el JSON: primero se intenta leer el portapapeles; si no se puede, caja de texto
+function importPasted(text) {
+  if (!text || !text.trim()) return toast(t('pasteEmpty'));
+  try {
+    const id = importText(text.trim());
+    closeSheet();
+    toast(t('importedToast'));
+    go('#/r/' + encodeURIComponent(id) + '/army');
+  } catch (err) {
+    toast(err.message, 5000);
+  }
+}
+async function pasteFromClipboard() {
+  let text = '';
+  try { text = await navigator.clipboard.readText(); } catch { /* sin permiso o no soportado */ }
+  if (text && /^\s*[{[]/.test(text)) return importPasted(text);
+  $('#sheet-title').textContent = t('pasteTitle');
+  $('#sheet-body').innerHTML = `
+    <p class="muted">${t('pasteHelp')}</p>
+    <textarea id="paste-box" class="paste-box" placeholder='{"roster": …}' autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+    <div class="center"><button class="btn primary" data-act="pasteimport">${t('importBtn')}</button></div>`;
+  $('#sheet .icon-btn')?.setAttribute('aria-label', t('close'));
+  $('#sheet').hidden = false;
+  setTimeout(() => $('#paste-box')?.focus(), 50);
+}
 
 window.addEventListener('hashchange', () => { closeSheet(); render(); });
 
