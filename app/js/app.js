@@ -3,6 +3,7 @@ import { makeTranslator } from './translate.js';
 import { DISPOSITIONS, missionFor, missionInfo, dispName, SECONDARIES, FIXABLE, secondaryInfo } from './missions.js';
 import { stratagemsFor, hasDetachmentStratagems } from './stratagems.js';
 import { simulateUnit, weaponAbilities, TARGETS } from './calc.js';
+import * as cloud from './sync.js';
 
 // ---------- Idioma ----------
 const LKEY = 'cogitator.lang';
@@ -67,6 +68,19 @@ const UI = {
     auto: 'auto', noSave: 'sin salv.',
     calcNote: 'Media de 4000 simulaciones de toda la unidad contra el mismo objetivo (el daño sobrante se pierde, así que el total puede ser menor que la suma por arma; la cifra de cada arma es disparando sola). Los perfiles alternativos (p. ej. sobrecarga) y las pistolas empiezan desactivados. Reglas de 11ª: 1 siempre falla, críticos con 6, modificadores máx. ±1, la cobertura empeora la HP en 1, el daño sobrante se pierde. Detecta Fuego rápido, Área, Impactos sostenidos, Letales, Heridas devastadoras, Anti-X, Torrente, Acoplada, Lanza, Pesada, Fusión e Ignora cobertura.',
     newGame: 'Nueva partida', confirmNew: 'Pulsa otra vez para reiniciar', gameReset: 'Partida reiniciada',
+    acct: '☁️ Sincronizar', acctOn: '☁️ Cuenta', acctTitle: 'Sincronizar listas',
+    acctHelp: 'Inicia sesión con la misma cuenta en cada dispositivo y tus listas serán las mismas en todos. Sin sesión, la app funciona igual, pero solo con las listas de este dispositivo.',
+    email: 'Correo', password: 'Contraseña', login: 'Entrar', signup: 'Crear cuenta', forgot: 'He olvidado la contraseña',
+    needEmail: 'Escribe tu correo', needEmailPw: 'Escribe el correo y una contraseña de al menos 6 caracteres', resetSent: 'Te he enviado un correo para cambiar la contraseña',
+    loggedIn: 'Sesión iniciada', logout: 'Cerrar sesión', loggedOut: 'Sesión cerrada. Las listas siguen en este dispositivo.', syncNow: 'Sincronizar ahora',
+    loggedAs: e => `Sesión iniciada como <b>${e}</b>`, lastSync: d => `Última sincronización: ${d}`, never: 'nunca', syncing: 'Sincronizando…',
+    syncDone: s => (s.pulled || s.pushed || s.removed) ? `Sincronizado: ${s.pulled} bajadas, ${s.pushed} subidas, ${s.removed} borradas` : 'Todo al día',
+    syncErr: 'No se pudo sincronizar: ', footSync: e => `Listas sincronizadas con tu cuenta (${e}).`,
+    'e.EMAIL_EXISTS': 'Ya existe una cuenta con ese correo. Pulsa Entrar.', 'e.INVALID_LOGIN_CREDENTIALS': 'Correo o contraseña incorrectos', 'e.INVALID_PASSWORD': 'Correo o contraseña incorrectos',
+    'e.EMAIL_NOT_FOUND': 'Correo o contraseña incorrectos', 'e.WEAK_PASSWORD': 'La contraseña debe tener al menos 6 caracteres', 'e.INVALID_EMAIL': 'Correo no válido',
+    'e.TOO_MANY_ATTEMPTS_TRY_LATER': 'Demasiados intentos; espera un poco', 'e.NETWORK': 'sin conexión', 'e.ADMIN_ONLY_OPERATION': 'El registro de cuentas nuevas está desactivado',
+    'e.OPERATION_NOT_ALLOWED': 'El acceso con correo no está activado en Firebase', 'e.PASSWORD_LOGIN_DISABLED': 'El acceso con correo no está activado en Firebase', 'e.PERMISSION_DENIED': 'permiso denegado (revisa las reglas de Firestore)',
+    'e.USER_DISABLED': 'Cuenta desactivada', 'e.TOKEN_EXPIRED': 'la sesión ha caducado; vuelve a entrar', 'e.INVALID_REFRESH_TOKEN': 'la sesión ha caducado; vuelve a entrar', 'e.UNAUTHENTICATED': 'la sesión ha caducado; vuelve a entrar',
     paste: '📋 Pegar JSON', pasteTitle: 'Pegar lista', pasteHelp: 'Copia el JSON de tu lista (desde New Recruit o desde el archivo exportado), mantén pulsado en la caja y elige «Pegar».', pasteEmpty: 'No hay nada que importar', deleted: 'Lista borrada', importedToast: 'Lista importada', noDesc: 'Sin descripción.', close: 'Cerrar',
     missing: n => `${n} elementos sin traducir (se muestran en inglés)`,
     missingHelp: 'Pásale esta lista a Claude para ampliar el diccionario:',
@@ -126,6 +140,19 @@ const UI = {
     auto: 'auto', noSave: 'no save',
     calcNote: 'Average of 4000 simulations of the whole unit against one target (excess damage is lost, so the total can be below the sum of the per-weapon figures, which are for each weapon firing alone). Alternative profiles (e.g. supercharge) and pistols start unticked. 11th ed. rules: 1s always fail, crits on 6, modifiers capped at ±1, cover worsens BS by 1, excess damage is lost. Detects Rapid Fire, Blast, Sustained Hits, Lethal Hits, Devastating Wounds, Anti-X, Torrent, Twin-linked, Lance, Heavy, Melta and Ignores Cover.',
     newGame: 'New game', confirmNew: 'Tap again to reset', gameReset: 'Game reset',
+    acct: '☁️ Sync', acctOn: '☁️ Account', acctTitle: 'Sync lists',
+    acctHelp: 'Sign in with the same account on each device and your lists will be the same on all of them. Without signing in, the app works the same but only with this device\'s lists.',
+    email: 'Email', password: 'Password', login: 'Sign in', signup: 'Create account', forgot: 'Forgot password',
+    needEmail: 'Enter your email', needEmailPw: 'Enter your email and a password of at least 6 characters', resetSent: 'Password reset email sent',
+    loggedIn: 'Signed in', logout: 'Sign out', loggedOut: 'Signed out. Lists stay on this device.', syncNow: 'Sync now',
+    loggedAs: e => `Signed in as <b>${e}</b>`, lastSync: d => `Last sync: ${d}`, never: 'never', syncing: 'Syncing…',
+    syncDone: s => (s.pulled || s.pushed || s.removed) ? `Synced: ${s.pulled} down, ${s.pushed} up, ${s.removed} deleted` : 'All up to date',
+    syncErr: 'Could not sync: ', footSync: e => `Lists synced with your account (${e}).`,
+    'e.EMAIL_EXISTS': 'An account with that email already exists. Tap Sign in.', 'e.INVALID_LOGIN_CREDENTIALS': 'Wrong email or password', 'e.INVALID_PASSWORD': 'Wrong email or password',
+    'e.EMAIL_NOT_FOUND': 'Wrong email or password', 'e.WEAK_PASSWORD': 'Password must be at least 6 characters', 'e.INVALID_EMAIL': 'Invalid email',
+    'e.TOO_MANY_ATTEMPTS_TRY_LATER': 'Too many attempts; wait a bit', 'e.NETWORK': 'offline', 'e.ADMIN_ONLY_OPERATION': 'New account sign-up is disabled',
+    'e.OPERATION_NOT_ALLOWED': 'Email sign-in is not enabled in Firebase', 'e.PASSWORD_LOGIN_DISABLED': 'Email sign-in is not enabled in Firebase', 'e.PERMISSION_DENIED': 'permission denied (check the Firestore rules)',
+    'e.USER_DISABLED': 'Account disabled', 'e.TOKEN_EXPIRED': 'session expired; sign in again', 'e.INVALID_REFRESH_TOKEN': 'session expired; sign in again', 'e.UNAUTHENTICATED': 'session expired; sign in again',
     paste: '📋 Paste JSON', pasteTitle: 'Paste list', pasteHelp: 'Copy your list JSON (from New Recruit or the exported file), long-press the box and choose “Paste”.', pasteEmpty: 'Nothing to import', deleted: 'List deleted', importedToast: 'List imported', noDesc: 'No description.', close: 'Close',
     missing: n => `${n} untranslated items`, missingHelp: '',
     badJson: 'The file is not valid JSON. Export the list from New Recruit as JSON.',
@@ -222,13 +249,99 @@ function importText(text) {
   list.unshift({ id: r.id, raw: text, importedAt: Date.now() });
   try { saveIndex(list); } catch { throw new Error(t('noSpace')); }
   dropCache(r.id);
+  scheduleSync();
   return r.id;
 }
 
 function deleteRoster(id) {
+  removeLocal(id);
+  const tb = loadTombs(); tb[id] = Date.now(); saveTombs(tb);
+  scheduleSync();
+}
+function removeLocal(id) {
   saveIndex(loadIndex().filter(e => e.id !== id));
   localStorage.removeItem(GKEY + id);
   dropCache(id);
+}
+
+// ---------- Sincronización entre dispositivos (js/sync.js) ----------
+const TKEY = 'cogitator.tombs'; // listas borradas aquí, pendientes de avisar a la nube
+function loadTombs() { try { return JSON.parse(localStorage.getItem(TKEY) || '{}'); } catch { return {}; } }
+const saveTombs = tb => localStorage.setItem(TKEY, JSON.stringify(tb));
+const store = {
+  list: () => loadIndex().map(e => ({ id: e.id, updated: e.importedAt || 0 })),
+  tombs: loadTombs,
+  raw: id => loadIndex().find(e => e.id === id)?.raw,
+  put(id, raw, updated) {
+    const list = loadIndex().filter(e => e.id !== id);
+    list.push({ id, raw, importedAt: updated });
+    list.sort((a, b) => b.importedAt - a.importedAt);
+    saveIndex(list);
+    dropCache(id);
+  },
+  remove: id => removeLocal(id),
+  clearTomb(id) { const tb = loadTombs(); delete tb[id]; saveTombs(tb); },
+};
+const errMsg = e => { const k = 'e.' + (e?.code || ''); return UI[lang][k] ?? UI.es[k] ?? (e?.message || String(e)); };
+async function runSync(manual = false) {
+  if (!cloud.account()) return;
+  if (manual) toast(t('syncing'), 10000);
+  try {
+    const s = await cloud.sync(store);
+    if (s && (s.pulled || s.removed)) render();
+    if (s && (manual || s.pulled || s.removed)) toast(t('syncDone', s));
+  } catch (e) {
+    if (manual || e.code !== 'NETWORK') toast(t('syncErr') + errMsg(e), 6000);
+    if (!cloud.account()) render();
+  }
+  if (!$('#sheet').hidden && $('#sheet-body .acct')) showAccount();
+}
+let syncTimer;
+function scheduleSync() { clearTimeout(syncTimer); syncTimer = setTimeout(() => runSync(), 1500); }
+
+function showAccount() {
+  const a = cloud.account();
+  $('#sheet-title').textContent = t('acctTitle');
+  $('#sheet-body').innerHTML = a ? `
+    <div class="acct">
+      <p>${t('loggedAs', esc(a.email))}</p>
+      <p class="muted">${esc(t('lastSync', a.lastSync ? new Date(a.lastSync).toLocaleString(lang) : t('never')))}</p>
+      <div class="acct-actions">
+        <button type="button" class="btn primary" data-act="syncnow">${t('syncNow')}</button>
+        <button type="button" class="btn" data-act="logout">${t('logout')}</button>
+      </div>
+    </div>` : `
+    <form class="acct acct-form" data-form="login">
+      <p class="muted">${t('acctHelp')}</p>
+      <label>${t('email')}<input id="acct-email" type="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+      <label>${t('password')}<input id="acct-pw" type="password" autocomplete="current-password"></label>
+      <div class="acct-actions">
+        <button type="submit" class="btn primary">${t('login')}</button>
+        <button type="button" class="btn" data-act="signup">${t('signup')}</button>
+      </div>
+      <button type="button" class="linkish" data-act="forgot">${t('forgot')}</button>
+    </form>`;
+  $('#sheet .icon-btn')?.setAttribute('aria-label', t('close'));
+  $('#sheet').hidden = false;
+}
+async function authAction(create) {
+  const email = $('#acct-email')?.value.trim(); const pw = $('#acct-pw')?.value || '';
+  if (!email || pw.length < 6) return toast(t('needEmailPw'));
+  const btns = [...document.querySelectorAll('.acct-form button')];
+  btns.forEach(b => { b.disabled = true; });
+  try {
+    await cloud.signIn(email, pw, create);
+    closeSheet(); render(); toast(t('loggedIn'));
+    runSync(true);
+  } catch (e) {
+    toast(errMsg(e), 6000);
+    btns.forEach(b => { b.disabled = false; });
+  }
+}
+async function forgotPassword() {
+  const email = $('#acct-email')?.value.trim();
+  if (!email) return toast(t('needEmail'));
+  try { await cloud.resetPassword(email); toast(t('resetSent'), 5000); } catch (e) { toast(errMsg(e), 6000); }
 }
 
 // ---------- Estado de partida ----------
@@ -297,6 +410,7 @@ function homeView() {
         </div>
         <div class="home-actions">
           ${langSwitch()}
+          <button class="btn${cloud.account() ? ' synced' : ''}" data-act="account">${t(cloud.account() ? 'acctOn' : 'acct')}</button>
           <button class="btn" data-act="paste">${t('paste')}</button>
           <button class="btn primary" data-act="import">${t('import')}</button>
         </div>
@@ -311,7 +425,7 @@ function homeView() {
             <button class="btn" data-act="paste">${t('paste')}</button>
           </div>
         </div>`}
-      <footer class="home-foot">${t('foot')}</footer>
+      <footer class="home-foot">${cloud.account() ? esc(t('footSync', cloud.account().email)) : t('foot')}</footer>
     </div>`;
 }
 
@@ -983,6 +1097,11 @@ document.addEventListener('click', e => {
   if (el.dataset.act === 'import') return $('#file').click();
   if (el.dataset.act === 'paste') return pasteFromClipboard();
   if (el.dataset.act === 'pasteimport') return importPasted($('#paste-box').value);
+  if (el.dataset.act === 'account') return showAccount();
+  if (el.dataset.act === 'signup') return authAction(true);
+  if (el.dataset.act === 'forgot') return forgotPassword();
+  if (el.dataset.act === 'syncnow') return runSync(true);
+  if (el.dataset.act === 'logout') { cloud.signOut(); closeSheet(); render(); return toast(t('loggedOut')); }
 
   if (el.dataset.act === 'newturn') {
     const g = getGame(rt.rid); g.acted = {}; saveGame(rt.rid, g); toast(t('turnReset')); return render();
@@ -1015,6 +1134,9 @@ document.addEventListener('input', e => {
 });
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+document.addEventListener('submit', e => {
+  if (e.target.matches('[data-form="login"]')) { e.preventDefault(); authAction(false); }
+});
 
 $('#file').addEventListener('change', async e => {
   const f = e.target.files[0];
@@ -1060,6 +1182,9 @@ window.addEventListener('hashchange', () => { closeSheet(); render(); });
 document.documentElement.lang = lang;
 await loadDict(lang);
 render();
+runSync();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') runSync(); });
+window.addEventListener('online', () => runSync());
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -1,6 +1,6 @@
 // Cachea la app para usarla sin conexión. Sube VERSION al cambiar archivos.
-const VERSION = 'cogitator-v10';
-const FILES = ['./', 'index.html', 'style.css', 'js/app.js', 'js/parser.js', 'js/translate.js', 'js/missions.js', 'js/stratagems.js', 'js/calc.js', 'i18n/es.json', 'manifest.webmanifest',
+const VERSION = 'cogitator-v11';
+const FILES = ['./', 'index.html', 'style.css', 'js/app.js', 'js/parser.js', 'js/translate.js', 'js/missions.js', 'js/stratagems.js', 'js/calc.js', 'js/sync.js', 'i18n/es.json', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -12,7 +12,8 @@ self.addEventListener('activate', e => {
 });
 // Red primero (para recibir actualizaciones), caché si no hay conexión.
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  // Solo los archivos de la app: las llamadas a Firebase van directas a la red
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
     fetch(e.request).then(res => {
       const copy = res.clone();

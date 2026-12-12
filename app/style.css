@@ -470,3 +470,9 @@ button.link { background: none; border: 0; color: var(--gold); font: inherit; fo
 /* Pegar JSON */
 .paste-box { width: 100%; min-height: 220px; box-sizing: border-box; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 12px; font: 13px/1.4 ui-monospace, Menlo, monospace; resize: vertical; }
 .empty-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+/* Cuenta / sincronización */
+.btn.synced { border-color: var(--gold); }
+.acct-form label { display: block; margin: 12px 0; font-size: 13px; color: var(--muted); }
+.acct-form input { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 12px; font-size: 16px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; }
+.acct-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0 8px; }
+.linkish { background: none; border: 0; color: var(--gold); padding: 8px 0; font-size: 14px; cursor: pointer; }
