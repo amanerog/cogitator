@@ -122,8 +122,8 @@ h1, h2, h3, h4 { margin: 0; font-weight: 700; letter-spacing: .01em; }
 .page { padding: calc(20px + var(--st)) 24px calc(40px + var(--sb)); max-width: 960px; margin: 0 auto; }
 .page-title { font-size: 28px; margin-bottom: 14px; }
 
-/* Pantallas estrechas (iPad mini en vertical): navegación lista -> detalle */
-@media (max-width: 899px) {
+/* Pantallas estrechas (iPad mini en vertical, iPhone en vertical u horizontal): navegación lista -> detalle */
+@media (max-width: 899px), (max-height: 500px) {
   .side { width: 100%; border-right: 0; }
   .main { display: none; }
   .layout.show-main .side { display: none; }
@@ -137,7 +137,7 @@ h1, h2, h3, h4 { margin: 0; font-weight: 700; letter-spacing: .01em; }
   .page { padding-top: 16px; }
   .ul-item.sel { background: transparent; box-shadow: none; }
 }
-@media (min-width: 900px) {
+@media (min-width: 900px) and (min-height: 501px) {
   .ul-item.army.sel-wide { background: var(--panel2); box-shadow: inset 3px 0 0 var(--gold); }
 }
 
@@ -427,7 +427,7 @@ button.link { background: none; border: 0; color: var(--gold); font: inherit; fo
 
 /* Turno: marcar qué ha hecho cada unidad */
 .act-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
-.act { border: 1px solid var(--line); background: var(--panel2); color: var(--muted); border-radius: 8px; min-height: 44px; font: inherit; font-size: 14px; font-weight: 600; }
+.act { min-width: 0; border: 1px solid var(--line); background: var(--panel2); color: var(--muted); border-radius: 8px; min-height: 44px; font: inherit; font-size: 14px; font-weight: 600; }
 .act.on { background: rgba(95, 168, 104, .18); border-color: var(--ok); color: #bfe3c4; }
 .phase-pick .chip-btn { flex: 1; font-size: 15px; min-height: 48px; }
 .tlist { display: flex; flex-direction: column; gap: 8px; }
@@ -476,3 +476,68 @@ button.link { background: none; border: 0; color: var(--gold); font: inherit; fo
 .acct-form input { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 12px; font-size: 16px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; }
 .acct-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0 8px; }
 .linkish { background: none; border: 0; color: var(--gold); padding: 8px 0; font-size: 14px; cursor: pointer; }
+
+/* ---------- iPhone (pantallas de menos de 600 px de ancho) ---------- */
+@media (max-width: 599px) {
+  body { font-size: 14px; }
+  .home { padding: calc(16px + var(--st)) calc(14px + var(--sr)) calc(16px + var(--sb)) calc(14px + var(--sl)); }
+  .home-head { flex-direction: column; align-items: stretch; gap: 12px; margin-bottom: 16px; }
+  .home-head h1 { font-size: 28px; }
+  .home-actions { flex-wrap: wrap; gap: 8px; }
+  .home-actions .btn { flex: 1 1 0; padding: 8px 6px; font-size: 14px; white-space: nowrap; }
+  .home-actions .btn.primary { flex-basis: 100%; order: 5; }
+  .roster-grid { grid-template-columns: 1fr; gap: 10px; }
+  .roster-card { padding: 14px 14px 14px 16px; }
+  .rc-name { font-size: 18px; }
+  .rc-pts { font-size: 20px; }
+  .empty { margin: 30px auto; }
+
+  .side-top { padding-right: 8px; }
+  .tabs { padding: 4px 8px 8px; }
+  .side-scroll { padding-left: 4px; padding-right: 4px; }
+
+  .page { padding: 12px 10px calc(32px + var(--sb)); }
+  .page-title { font-size: 23px; }
+  .card { padding: 12px; }
+  .card.weapons { padding: 0; }
+  .ds-head, .army-head { padding: 14px 12px 14px 16px; }
+  .ds-title h1, .army-head h1 { font-size: 22px; }
+  .ds-pts { font-size: 21px; }
+  .stats { gap: 4px; flex-wrap: nowrap; }
+  .stat { width: auto; flex: 0 0 calc((100% - 24px) / 7); min-width: 0; border-radius: 8px; padding: 4px 0 5px; }
+  .stat span { font-size: 10px; letter-spacing: 0; }
+  .stat b { font-size: 18px; }
+  .act-row { gap: 4px; }
+  .act { font-size: 12px; padding: 2px; }
+
+  .weapons th { padding: 8px 2px; font-size: 10px; letter-spacing: 0; }
+  .weapons td { padding: 8px 2px; font-size: 14px; }
+  .weapons th.wname, .weapons td.wname { padding-left: 10px; }
+  .weapons td.wname { width: auto; }
+  .weapons th:not(.wname), .weapons td:not(.wname) { width: 9%; white-space: nowrap; }
+  .weapons .chip { font-size: 10px; padding: 2px 5px; }
+  .calc-link { padding-left: 4px; }
+
+  .seg { margin-bottom: 10px; }
+  .seg button { padding: 9px 2px; font-size: 13px; }
+  .phase-pick .chip-btn { font-size: 13px; padding: 8px 4px; }
+  .tu-check { flex-basis: 50px; font-size: 26px; }
+  .tu-body { padding: 9px 10px; }
+  .cgrid, .glist { grid-template-columns: 1fr; }
+  .cw { gap: 6px 8px; padding: 7px; flex-wrap: wrap; }
+  .cw-body { flex: 1 1 calc(100% - 46px); }
+  .cw > .stepper { margin-left: 44px; }
+  .cw-res { flex: 1 1 auto; text-align: right; }
+  .cw-res b { display: inline; margin-right: 4px; }
+  .cw-head span:last-child { display: none; }
+  .res-grid { gap: 6px; }
+  .res-grid div { padding: 8px 4px; }
+  .res-grid b { font-size: 20px; }
+  .m-row { gap: 8px; }
+  .m-row .vp { min-width: 50px; }
+  .facts { grid-template-columns: 1fr 1fr; }
+
+  .sheet-panel { max-height: 85vh; }
+  .sheet-head { padding-left: 16px; }
+  .sheet-body { padding: 4px 16px 20px; }
+}
