@@ -1,5 +1,5 @@
 // Cachea la app para usarla sin conexión. Sube VERSION al cambiar archivos.
-const VERSION = 'cogitator-v13';
+const VERSION = 'cogitator-v14';
 const FILES = ['./', 'index.html', 'style.css', 'js/app.js', 'js/parser.js', 'js/translate.js', 'js/missions.js', 'js/stratagems.js', 'js/calc.js', 'js/sync.js', 'i18n/es.json', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 

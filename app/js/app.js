@@ -245,12 +245,40 @@ function importText(text) {
   let json;
   try { json = JSON.parse(text); } catch { throw new Error(t('badJson')); }
   const r = parseRoster(json);
-  const list = loadIndex().filter(e => e.id !== r.id);
-  list.unshift({ id: r.id, raw: text, importedAt: Date.now() });
+  const id = listId(r.id, r.name);
+  const list = loadIndex().filter(e => e.id !== id);
+  list.unshift({ id, raw: text, importedAt: Date.now() });
   try { saveIndex(list); } catch { throw new Error(t('noSpace')); }
-  dropCache(r.id);
+  dropCache(id);
   scheduleSync();
-  return r.id;
+  return id;
+}
+
+// New Recruit mantiene el mismo id al duplicar una lista, así que el nombre también forma parte
+// de la clave: misma lista y mismo nombre = se sustituye; nombre distinto = lista aparte.
+function listId(nrId, name) {
+  let h = 5381;
+  for (const c of String(name || '')) h = ((h * 33) ^ c.codePointAt(0)) >>> 0;
+  return `${nrId}~${h.toString(36)}`;
+}
+// Listas guardadas con la clave antigua (solo el id de New Recruit): se renombran a la nueva.
+function migrateIds() {
+  const list = loadIndex();
+  if (!list.some(e => !e.id.includes('~'))) return;
+  const tb = loadTombs();
+  const out = [];
+  for (const e of list) {
+    if (e.id.includes('~')) { out.push(e); continue; }
+    let name = '';
+    try { name = JSON.parse(e.raw).roster?.name || ''; } catch { /* se deja igual */ }
+    const id = listId(e.id, name);
+    const game = localStorage.getItem(GKEY + e.id);
+    if (game && !localStorage.getItem(GKEY + id)) localStorage.setItem(GKEY + id, game);
+    localStorage.removeItem(GKEY + e.id);
+    tb[e.id] = Date.now();
+    if (!out.some(x => x.id === id) && !list.some(x => x.id === id)) out.push({ ...e, id, importedAt: Date.now() });
+  }
+  saveIndex(out); saveTombs(tb); cache.clear();
 }
 
 function deleteRoster(id) {
@@ -288,6 +316,7 @@ async function runSync(manual = false) {
   if (manual) toast(t('syncing'), 10000);
   try {
     const s = await cloud.sync(store);
+    if (s?.pulled && loadIndex().some(e => !e.id.includes('~'))) { migrateIds(); scheduleSync(); }
     if (s && (s.pulled || s.removed)) render();
     if (s && (manual || s.pulled || s.removed)) toast(t('syncDone', s));
   } catch (e) {
@@ -1181,6 +1210,7 @@ window.addEventListener('hashchange', () => { closeSheet(); render(); });
 
 document.documentElement.lang = lang;
 await loadDict(lang);
+migrateIds();
 render();
 runSync();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') runSync(); });
