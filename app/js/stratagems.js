@@ -1,5 +1,5 @@
 // Estratagemas: básicas de 11ª (reglamento) + las de cada destacamento.
-// Textos resumidos con palabras propias. phase: cmd | move | shoot | charge | fight | any
+// Textos resumidos con palabras propias. phase: cmd | move | shoot | charge | fight | any (o una lista de fases)
 // turn: 'me' (tu turno), 'opp' (turno rival), 'any'.
 
 const S = (name, cp, phase, turn, type, es, en) => ({ name, cp, phase, turn, type, es, en });
@@ -45,7 +45,7 @@ export const DETACHMENT = {
     S(['Llegada imponente', 'Imposing Arrival'], 1, 'move', 'me', 'Strategic Ploy',
       ['Paso de refuerzos de tu fase de Movimiento, ronda 2+. Unidad TITÁNICA en reservas.', 'Despliégala por completo a 8" de un borde del campo y a más de 6" de enemigos.'],
       ['Reinforcements step of your Movement phase, round 2+. A TITANIC unit in Reserves.', 'Set it up wholly within 8" of a battlefield edge and more than 6" from enemies.']),
-    S(['Mole adamantina', 'Adamantine Behemoth'], 1, 'move', 'me', 'Strategic Ploy',
+    S(['Mole adamantina', 'Adamantine Behemoth'], 1, ['move', 'charge'], 'me', 'Strategic Ploy',
       ['Tu fase de Movimiento o de Carga. Unidad VEHÍCULO del Astra Militarum que no haya movido/cargado.', 'Hasta el final de la fase, sus movimientos normales, de avance y de carga pueden atravesar elementos de escenografía.'],
       ['Your Movement or Charge phase. An ASTRA MILITARUM VEHICLE unit that has not moved/charged.', 'Until end of phase its Normal, Advance and Charge moves can pass through terrain features.']),
     S(['Andanada demoledora', 'Shattering Salvo'], 1, 'shoot', 'me', 'Strategic Ploy',
@@ -68,6 +68,38 @@ export const DETACHMENT = {
     S(['Servodesignadores', 'Servo-designators'], 1, 'shoot', 'me', 'Detachment',
       ['Tu fase de Disparo, después de que dispare una unidad MILITARUM TEMPESTUS.', 'Elige un enemigo impactado: los ataques a distancia de tus unidades MILITARUM TEMPESTUS contra él tienen [IGNORA COBERTURA].'],
       ['Your Shooting phase, after a MILITARUM TEMPESTUS unit has shot.', 'Pick an enemy it hit: your MILITARUM TEMPESTUS units ranged attacks against it have [IGNORES COVER].']),
+  ],
+  // Leagues of Votann (Wahapedia 11ª). PR = puntos de rendimiento (Yield Points).
+  'Needgaârd Oathband': [
+    S(['Endurecidos en el vacío', 'Void Hardened'], 1, ['shoot', 'fight'], 'any', 'Wargear',
+      ['Fase de Disparo rival o fase de Combate, justo después de que una unidad enemiga elija objetivos, si tus unidades tienen Fortificar la toma. Una unidad LIGAS DE VOTANN tuya elegida como objetivo.', 'Hasta que esa unidad enemiga acabe sus ataques, los ataques contra tu unidad empeoran su FP en 1.'],
+      ["Opponent's Shooting phase or the Fight phase, just after an enemy unit selects targets, if your units have Fortify Takeover. One targeted LEAGUES OF VOTANN unit of yours.", 'Until that enemy unit finishes attacking, attacks against your unit have AP worsened by 1.']),
+    S(['Honor de la fortaleza', 'Honour of the Hold'], 1, 'fight', 'any', 'Battle Tactic',
+      ['Fase de Combate. Unidad LIGAS DE VOTANN tuya que no haya combatido.', 'Elige un enemigo trabado con ella: hasta el final de la fase, sus ataques cuerpo a cuerpo contra él mejoran el FP en 1 (en 2 si gastas 3 PR).'],
+      ['Fight phase. A LEAGUES OF VOTANN unit of yours that has not fought.', 'Pick an engaged enemy unit: until end of phase its melee attacks against it improve AP by 1 (by 2 if you spend 3YP).']),
+    S(['Retirada ordenada', 'Ordered Retreat'], 1, 'move', 'me', 'Strategic Ploy',
+      ['Tu fase de Movimiento, justo después de que una unidad LIGAS DE VOTANN tuya se retire.', 'Hasta el final del turno puede disparar y declarar una carga aunque se haya retirado.'],
+      ['Your Movement phase, just after a LEAGUES OF VOTANN unit of yours Falls Back.', 'Until end of turn it can shoot and declare a charge despite having Fallen Back.']),
+    S(['Sentencia ancestral', 'Ancestral Sentence'], 1, 'shoot', 'me', 'Battle Tactic',
+      ['Tu fase de Disparo. Unidad LIGAS DE VOTANN tuya que no haya disparado.', 'Hasta el final de la fase sus armas a distancia tienen [IMPACTOS SOSTENIDOS 1] ([IMPACTOS SOSTENIDOS 2] si gastas 3 PR).'],
+      ['Your Shooting phase. A LEAGUES OF VOTANN unit of yours that has not shot.', 'Until end of phase its ranged weapons have [SUSTAINED HITS 1] ([SUSTAINED HITS 2] if you spend 3YP).']),
+    S(['Marca del cazador', "Huntr's Mark"], 1, 'shoot', 'me', 'Battle Tactic',
+      ['Tu fase de Disparo. Unidad LIGAS DE VOTANN tuya que no haya disparado.', 'Hasta el final de la fase repite los 1 al impactar y los 1 al herir.'],
+      ['Your Shooting phase. A LEAGUES OF VOTANN unit of yours that has not shot.', 'Until end of phase re-roll hit rolls of 1 and wound rolls of 1.']),
+    S(['Represalia reactiva', 'Reactive Reprisal'], 2, 'shoot', 'opp', 'Strategic Ploy',
+      ['Fase de Disparo rival, justo después de que dispare una unidad enemiga, si tus unidades tienen Fortificar la toma. Una unidad LIGAS DE VOTANN tuya que fue su objetivo.', 'Tu unidad dispara como si fuera tu fase de Disparo, solo contra esa unidad enemiga (si es un objetivo válido).'],
+      ["Opponent's Shooting phase, just after an enemy unit shot, if your units have Fortify Takeover. A LEAGUES OF VOTANN unit of yours it targeted.", 'Your unit shoots as if it were your Shooting phase, only at that enemy unit (if eligible).']),
+  ],
+  'Farseekers': [
+    S(['Análisis desdeñoso', 'Scornful Analysis'], 1, 'shoot', 'me', 'Detachment',
+      ['Inicio de tu fase de Disparo. Una unidad HERNKYN tuya.', 'Elige un enemigo visible a 12" de ella: los ataques de tus unidades LIGAS DE VOTANN contra él tienen [IGNORA COBERTURA].'],
+      ['Start of your Shooting phase. One HERNKYN unit of yours.', 'Pick a visible enemy within 12" of it: your LEAGUES OF VOTANN units\' attacks against it have [IGNORES COVER].']),
+    S(['Ningún disparo en vano', 'No Shot Wasted'], 1, 'shoot', 'me', 'Detachment',
+      ['Tu fase de Disparo, al elegir para disparar una unidad HERNKYN tuya.', 'Sus ataques a distancia tienen [IMPACTOS LETALES].'],
+      ['Your Shooting phase, when a HERNKYN unit of yours is selected to shoot.', 'Its ranged attacks have [LETHAL HITS].']),
+    S(['Economía de movimiento', 'Economy of Motion'], 1, 'move', 'opp', 'Detachment',
+      ['Fase de Movimiento rival, cuando una unidad enemiga acaba un movimiento a 8" de una unidad PIONEROS tuya no trabada.', 'Los Pioneros hacen un movimiento normal de hasta D3+3".'],
+      ["Opponent's Movement phase, when an enemy unit ends a move within 8\" of an unengaged PIONEERS unit of yours.", 'The Pioneers make a Normal move of up to D3+3".']),
   ],
 };
 

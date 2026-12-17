@@ -875,7 +875,8 @@ function stratView(R, g) {
   const keys = R.detachments.map(d => d.key || d.name);
   const all = stratagemsFor(keys);
   const phases = ['all', 'cmd', 'move', 'shoot', 'charge', 'fight'];
-  const list = all.filter(s => (stratPhase === 'all' || s.phase === stratPhase || s.phase === 'any') && (s.turn === 'any' || s.turn === stratTurn));
+  const phs = s => [].concat(s.phase); // una estratagema puede valer en varias fases
+  const list = all.filter(s => (stratPhase === 'all' || phs(s).includes(stratPhase) || phs(s).includes('any')) && (s.turn === 'any' || s.turn === stratTurn));
   const missing = keys.filter(k => !hasDetachmentStratagems(k));
   const detName = k => R.detachments.find(d => (d.key || d.name) === k)?.name || k;
   const i = lang === 'es' ? 0 : 1;
@@ -891,7 +892,7 @@ function stratView(R, g) {
         <div class="strat-head">
           <span class="cp-badge">${s.cp} ${t('cpShort')}</span>
           <div class="grow"><b>${esc(s.name[i])}</b>${lang !== 'en' ? ` <small class="muted">${esc(s.name[1])}</small>` : ''}
-            <div class="strat-src">${s.source === 'core' ? t('coreStrat') : esc(detName(s.source))} · ${t('ph.' + s.phase)}${s.turn !== 'any' ? ' · ' + (s.turn === 'me' ? t('myTurn') : t('oppTurn')) : ''}</div></div>
+            <div class="strat-src">${s.source === 'core' ? t('coreStrat') : esc(detName(s.source))} · ${phs(s).map(p => t('ph.' + p)).join(' / ')}${s.turn !== 'any' ? ' · ' + (s.turn === 'me' ? t('myTurn') : t('oppTurn')) : ''}</div></div>
         </div>
         <p><b>${t('when')}:</b> ${esc(txt[0])}</p>
         <p><b>${t('effect')}:</b> ${esc(txt[1])}</p>
