@@ -1,6 +1,6 @@
 // Cachea la app para usarla sin conexión. Sube VERSION al cambiar archivos.
-const VERSION = 'cogitator-v15';
-const FILES = ['./', 'index.html', 'style.css', 'js/app.js', 'js/parser.js', 'js/translate.js', 'js/missions.js', 'js/stratagems.js', 'js/calc.js', 'js/sync.js', 'i18n/es.json', 'manifest.webmanifest',
+const VERSION = 'cogitator-v16';
+const FILES = ['./', 'index.html', 'style.css', 'js/app.js', 'js/parser.js', 'js/translate.js', 'js/missions.js', 'js/stratagems.js', 'js/strat/astra-militarum.js', 'js/strat/aeldari.js', 'js/strat/leagues-of-votann.js', 'js/calc.js', 'js/sync.js', 'i18n/es.json', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
